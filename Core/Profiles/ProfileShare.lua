@@ -199,11 +199,16 @@ local function Swap(v, from, to)
     return out
 end
 
+local function Spot(v)
+    return type(v) == "table" and type(v.x) == "number" and type(v.y) == "number"
+        and type(v.point) == type(v.relPoint) and (v.point == nil or type(v.point) == "string")
+end
+
 local function Checked(values, defaults)
     local out = {}
     for k, v in pairs(values) do
         local d = defaults[k]
-        if d == nil or type(v) == type(d) then out[k] = v end
+        if d == nil or type(v) == type(d) or (d == false and k:find("Pos$") and Spot(v)) then out[k] = v end
     end
     return out
 end

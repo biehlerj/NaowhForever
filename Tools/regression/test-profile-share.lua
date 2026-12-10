@@ -22,7 +22,7 @@ local function Copy(t)
 end
 
 local DEFAULTS = {
-    qol = { enabled = true, fastLoot = false, bisSlots = {} },
+    qol = { enabled = true, fastLoot = false, bisSlots = {}, lootRollBarsPos = false, lootRollBarsEuiWas = false },
     macros = { enabled = true, classMacros = {}, foodBar = false },
     topBar = { enabled = true, mouseoverAlpha = 0 },
     actionBars = { enabled = false, autoImportSets = {} },
@@ -549,6 +549,20 @@ Case("a value of the wrong type, or for no module, is not taken in", function()
     assert(p.qol.fastLoot == nil and p.qol.bisSlots[1] == 6948 and p.bogus == nil)
     assert(p.tankReminder.importedPack == nil and p.importedPack == nil, "a string cannot claim a pack")
     assert(p.tankReminder.leadTime == nil and p.tankReminder.utilityReminders.consumables == nil)
+end)
+
+Case("a moved frame whose default spot is false keeps its spot", function()
+    local w = World()
+    local payload = Payload(w)
+    payload.parts.settings.qol.lootRollBarsPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = -250 }
+    payload.parts.settings.qol.lootRollBarsEuiWas = { value = true }
+    w.ns.ImportProfile(payload, ALL, "Moved")
+    local p = w.db.profiles.Moved
+    assert(p.qol.lootRollBarsPos and p.qol.lootRollBarsPos.y == -250)
+    assert(p.qol.lootRollBarsEuiWas == nil, "only position keys may swap false for a table")
+    payload.parts.settings.qol.lootRollBarsPos = { point = "CENTER", x = 0 }
+    w.ns.ImportProfile(payload, ALL, "Broken")
+    assert(not w.db.profiles.Broken.qol.lootRollBarsPos, "a spot the frame cannot be placed by stays out")
 end)
 
 Case("a string from before Death Release, Combat Logging and Summon Emote were removed still imports", function()
