@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.5
 
 ### Added
 - Raid Tools: Naowh's boss reminders can come with the addon and are added to yours. Change or delete
