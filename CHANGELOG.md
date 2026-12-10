@@ -5,6 +5,9 @@
 ### Added
 - Dungeon Journal: a Runs Tab switch hides the Journal's Runs tab and keeps the Run Panel; its Open in
   Journal button still shows a run (/nf, Dungeon Journal, Journal, Run Panel, Runs Tab).
+- Raid Tools: placing the reminders shows the screen grid, and each kind of reminder has X Offset and
+  Y Offset to set its spot exactly, counted from the middle of the screen (/nf raid, Reminder Options,
+  Text, Bar, Icon or Circle Reminders, Position).
 
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists
@@ -18,6 +21,8 @@
 
 ### Fixed
 - Raid Tools: Raid List items you don't carry no longer show as "Item 12451" instead of their name.
+- Raid Tools: reminders set to grow up no longer cover their mover while placing them; the mover sits
+  below them instead.
 
 ## 1.9.5
 

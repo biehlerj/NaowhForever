@@ -17,6 +17,7 @@ local BAR_WIDTH_RANGE, BAR_HEIGHT_RANGE = { 120, 600, 1 }, { 14, 60, 1 }
 local ICON_RANGE, CIRCLE_RANGE = { 24, 128, 1 }, { 32, 160, 1 }
 local MARKER_RANGE, MARKER_SPACING_RANGE = { 16, 48, 1 }, { 0, 16, 1 }
 local PULL_RANGE = { 3, 30, 1 }
+local X_RANGE, Y_RANGE = { -2600, 2600, 1 }, { -900, 900, 1 }
 local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } }
 local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
 local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" }, { "right", "left", "down", "up" } }
@@ -39,6 +40,18 @@ end
 
 local function TextLook(prefix)
     return Look(prefix, { text = true, size = SIZE_RANGE, needs = On, why = OFF })
+end
+
+local function Offset(prefix, axis)
+    local key = prefix .. "Pos"
+    return { key = key, field = axis, label = axis == "x" and "X Offset" or "Y Offset",
+        slider = axis == "x" and X_RANGE or Y_RANGE, needs = On, why = OFF,
+        get = function() return math.floor(S.Get(key)[axis] + 0.5) end,
+        set = function(v)
+            local pos = CopyTable(S.Get(key))
+            pos[axis] = v
+            S.Set(key, pos)
+        end }
 end
 
 if not RT.STANDALONE_ON then
@@ -85,6 +98,9 @@ if not RT.STANDALONE_ON then
             { key = "textGrow", label = "Grow", choice = GROW_LIST, needs = On, why = OFF },
             TextLook("text"),
             Look("text", { background = "card", needs = On, why = OFF }),
+            Group("Position"),
+            Offset("text", "x"),
+            Offset("text", "y"),
         },
     })
 
@@ -101,6 +117,9 @@ if not RT.STANDALONE_ON then
             { key = "barTextColor", label = "Text Color", colour = true, needs = On, why = OFF },
             TextLook("bar"),
             Look("bar", { bar = "Naowh Gradient", needs = On, why = OFF }),
+            Group("Position"),
+            Offset("bar", "x"),
+            Offset("bar", "y"),
         },
     })
 
@@ -117,6 +136,9 @@ if not RT.STANDALONE_ON then
             { key = "iconTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("iconTimer"),
               why = "Needs Show Timer" },
             TextLook("icon"),
+            Group("Position"),
+            Offset("icon", "x"),
+            Offset("icon", "y"),
         },
     })
 
@@ -133,6 +155,9 @@ if not RT.STANDALONE_ON then
             { key = "circleTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("circleTimer"),
               why = "Needs Show Timer" },
             TextLook("circle"),
+            Group("Position"),
+            Offset("circle", "x"),
+            Offset("circle", "y"),
         },
     })
 

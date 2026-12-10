@@ -366,6 +366,13 @@ local function PlaceAnchor(kind)
     local width, height = AnchorSize(kind)
     anchor:SetSize(width, height)
     anchor.handle:SetWidth(math.max(width, HANDLE_MIN_WIDTH))
+    anchor.handle:ClearAllPoints()
+    if Grow(kind) == "up" then
+        local below = kind == "Icon" and S.Get("iconFontSize") + NAME_GAP or 0
+        anchor.handle:SetPoint("TOP", anchor, "BOTTOM", 0, -below)
+    else
+        anchor.handle:SetPoint("BOTTOM", anchor, "TOP")
+    end
     anchor:ClearAllPoints()
     anchor:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
 end
@@ -383,7 +390,6 @@ end
 local function Handle(anchor, kind)
     local handle = CreateFrame("Frame", nil, anchor)
     handle.kind = kind
-    handle:SetPoint("BOTTOM", anchor, "TOP")
     handle:SetHeight(HANDLE_HEIGHT)
     handle:EnableMouse(true)
     handle:RegisterForDrag("LeftButton")
@@ -606,6 +612,7 @@ function Display.Unlock()
     Build()
     unlocked = true
     stashed = ns.StashOptionsWindow()
+    ns.SetAnchorGridShown(true)
     ShowHandles()
     Preview()
     previewTimer = C_Timer.NewTicker(PREVIEW_LOOP, Preview)
@@ -616,6 +623,7 @@ function Display.Lock(stay)
     if not unlocked then return end
     unlocked = false
     previewTimer:Cancel()
+    ns.SetAnchorGridShown(ns.IsUnlockModeActive())
     ShowHandles()
     if editPanel then editPanel:Hide() end
     Display.Clear()
