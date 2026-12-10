@@ -976,7 +976,9 @@ NaowhForever_Market/
   standard ones, which Blizzard's trade factions use: Friendly 3000, Honored 9000, Revered 21000, Exalted 42000. A quest's time left is `C_QuestLog.GetTimeAllowed`, ticking once a second only while
   one is timed. Closed, it stays shut until you carry more writs than when you closed it, and it hides while the
   auction house is open. Open Next's key works while the panel is hidden, once the panel has been built for writs
-  you carry. A route started from the writs you carry, with no writs plan, is not rerouted by plan changes.
+  you carry. Its Route always goes round the writs it lists, the ones you carry, even with a writs plan: a plan can
+  hold writs you never bought, and following it sent handsupdb to a taker they had nothing for. That route is not
+  rerouted by plan changes; the plan's own route is on the Writs page.
 - A hand-in (`QUEST_TURNED_IN` on an order's quest) takes that order off; crates of one tier and kind share their
   quest and the event does not say which went in, so it takes the first planned one of them, and the run logs that
   one's cost. Handing in the last one, or Clear Plan with any

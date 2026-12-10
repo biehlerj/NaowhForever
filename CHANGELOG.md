@@ -22,6 +22,8 @@
   The Barrow Deeps).
 
 ### Fixed
+- The Market: Route on Writs to Hand In goes round the writs you carry, and no longer sends you to
+  a writs plan's taker you have nothing for.
 - Raid Tools: Raid List items you don't carry no longer show as "Item 12451" instead of their name.
 - Raid Tools: reminders set to grow up no longer cover their mover while placing them; the mover sits
   below them instead.

@@ -9,6 +9,7 @@ local settings = { writPanel = false }
 local ordersOn, combat, ahShown = true, false, false
 local held, states, left, timers = {}, {}, {}, {}
 local onChange, applies, routed, opened = nil, {}, nil, nil
+local stored
 local panel, secure, routeButton, rankAfter
 local frames = {}
 
@@ -85,7 +86,7 @@ local ns = {
         Orders = { On = function() return ordersOn end },
         ORDER_NPCS = { [801] = { 10, 20, 40, "Ada" } },
         Plan = { Customer = function(writ) return writ == 501 and 801 or nil end,
-            Current = function() return nil end },
+            Current = function() return stored end },
         Route = { Start = function(plan) routed = plan end },
         Window = { Open = function(page) opened = page end },
         Writs = {
@@ -167,8 +168,13 @@ check("a timer ticks while a quest is timed", #timers == 1)
 rows[1].waypoint(rows[1])
 check("a writ's pin marks who takes it", opened == "Ada")
 routeButton.click()
-check("Route with no plan goes round the writs you carry", routed and #routed.orders == 2
+check("Route goes round the writs you carry", routed and #routed.orders == 2
     and routed.orders[1].who == 801)
+stored = { kind = "writs", orders = { { who = 900 } } }
+routeButton.click()
+check("a stored plan does not change it: Route goes round the writs listed", #routed.orders == 2
+    and routed.orders[1].who == 801 and routed ~= stored)
+stored = nil
 
 panel.opts.onClose()
 check("closed, it hides", not panel.shown)

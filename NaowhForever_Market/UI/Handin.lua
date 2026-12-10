@@ -74,11 +74,8 @@ local function OpenPage()
 end
 
 local function RouteClicked()
-    local plan = Plan.Current("writs")
-    if not plan then
-        plan = { kind = "writs", orders = {} }
-        for i, writ in ipairs(held) do plan.orders[i] = { who = Plan.Customer(writ) } end
-    end
+    local plan = { kind = "writs", orders = {} }
+    for i, writ in ipairs(held) do plan.orders[i] = { who = Plan.Customer(writ) } end
     Route.Start(plan)
 end
 
