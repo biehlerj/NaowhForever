@@ -49,8 +49,9 @@ NaowhForever_RaidTools/
   starts that phase's reminders, and phase 1's keep running from the pull. Its loader does not load on
   demand, so `BigWigsLoader` is there by `PLAYER_LOGIN` whichever addon loaded first.
 - A reminder matches a fight by its encounter ID, or by its boss's name when the boss has no ID yet
-  (`ENCOUNTER_START` passes both). Hyjal Summit and The Barrow Deeps have no IDs or abilities in the
-  Dungeon Journal's data yet; run `python Tools/build/raid_tools.py` once the journal has them.
+  (`ENCOUNTER_START` passes both). Hyjal Summit's abilities come from BigWigs-style modules built from
+  logged pulls, since the journal lists spells the fights never cast; The Barrow Deeps still has bosses
+  with no ID or abilities.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
   Import.
 - A cast reminder counts its boss spell's casts on boss1 to boss5 only. A cast that starts and then

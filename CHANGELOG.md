@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Changed
+- Raid Tools: ten Hyjal Summit bosses now list the abilities they cast in real pulls, so Bandalar,
+  Time-Lost Battalion and Ancient of Decay are no longer empty and the others drop journal spells the
+  fight never uses (/nf raid, Raids, Hyjal Summit).
 - Dungeon Journal: boss loot updated from the latest Forever loot lists.
 
 ## 1.9.4
