@@ -201,7 +201,8 @@ kills.
   picked group with a post-hook on `LFGBrowseFrame:UpdateButtonState`, which the game calls on every
   selection change. While Group Finder Roles shows its own list over the game's, the picked group is
   that list's (`ns.FinderRolesSelected`, post-hook on `ns.FinderRolesChanged`) and its rows are
-  decorated through `ns.FinderRolesRowDrawn` and `ns.FinderRolesEachRow`. The invite whisper there
+  decorated through `ns.FinderRolesRowDrawn` and `ns.FinderRolesEachRow`; `ns.FinderRolesStyleStop` gives
+  that list the leftmost member square so the row's playstyle ends before it. The invite whisper there
   follows the row menu's Group Invite: a post-hook on `C_PartyInfo.InviteUnit` sends it when the
   name is the leader of the solo listing the menu was opened for (`ns.FinderRolesMenu`).
 - There is no Whisper button of ours: the game's Send Message is beside Apply, and opening chat from

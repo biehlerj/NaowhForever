@@ -344,12 +344,22 @@ local function CompactRow(entry)
             anchor, dx = counts, (glyph - blockLeft * counts:GetEffectiveScale()) / rowScale
         end
     end
+    local stop = ns.FinderRolesStyleStop and ns.FinderRolesStyleStop(entry)
+    local stopLeft, rowRight = stop and Plain(stop:GetLeft()), Plain(entry:GetRight())
     style:ClearAllPoints()
-    if anchor then
+    if stopLeft and rowRight then
+        local edge = rowRight - stopLeft + LABEL_GAP
+        style:SetPoint("RIGHT", entry, "TOPRIGHT", -edge, NAME_MID)
+        style:SetJustifyH("RIGHT")
+        local text = Plain(style:GetText())
+        if style:IsShown() and text and text ~= "" then
+            styleW = edge + (Plain(style:GetStringWidth()) or 0) + PLAYSTYLE_GAP
+        end
+    elseif anchor then
         style:SetPoint("LEFT", anchor, "LEFT", dx, NAME_MID - ACTIVITY_MID)
         style:SetJustifyH("LEFT")
         local text = Plain(style:GetText())
-        local anchorLeft, rowRight = Plain(anchor:GetLeft()), Plain(entry:GetRight())
+        local anchorLeft = Plain(anchor:GetLeft())
         if style:IsShown() and text and text ~= "" and anchorLeft and rowRight then
             local fromRight = rowRight - anchorLeft * anchor:GetEffectiveScale() / rowScale - dx
             styleW = math.max(fromRight, Plain(style:GetStringWidth()) or 0) + PLAYSTYLE_GAP
@@ -544,10 +554,10 @@ end
 local function Draw(entry)
     if not Fill(entry) then return end
     if ns.ChatZonesFinderRow then ns.ChatZonesFinderRow(entry) end
+    ns.FinderRolesRowDrawn(entry)
     CompactRow(entry)
     Paint(entry)
     if GameTooltip:GetOwner() == entry then ShowTip(entry) end
-    ns.FinderRolesRowDrawn(entry)
 end
 
 local function InitRow(entry, data)

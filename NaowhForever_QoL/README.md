@@ -995,7 +995,8 @@ NaowhForever_QoL/
   Listing tab).
 - The Group Finder module reads our list through `ns.FinderRolesSelected` (shown, picked ID),
   `ns.FinderRolesEachRow`, and post-hooks on `ns.FinderRolesChanged`, `ns.FinderRolesRowDrawn` and
-  `ns.FinderRolesMenu` (the listing a right-click menu was opened for),
+  `ns.FinderRolesMenu` (the listing a right-click menu was opened for), and ends a row's playstyle
+  left of the region `ns.FinderRolesStyleStop` returns (Group Finder's member squares),
   so neither addon needs the other loaded.
 - Class picks are on the Players tab only, behind a button after the role buttons that opens the nine
   classes: there is no room for a second row under the tabs without moving the game's list, which

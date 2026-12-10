@@ -301,6 +301,14 @@ function Rows.Refresh()
     if ns.FinderRolesEachRow then ns.FinderRolesEachRow(Decorate) end
 end
 
+function ns.FinderRolesStyleStop(row)
+    local decor = decors[row]
+    if not (decor and decor:IsShown()) then return nil end
+    for i = 1, SLOTS do
+        if decor.squares[i]:IsShown() then return decor.squares[i] end
+    end
+end
+
 function Rows.Hook()
     if hooked then return end
     hooked = true
