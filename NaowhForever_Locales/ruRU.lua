@@ -11483,3 +11483,4 @@ L["Hide Merchant's Favor"] = "Скрыть «Торговое обязатель
 L["All Raids"] = "Все рейды"
 L["Runs Tab"] = "Вкладка забегов"
 L["The Journal's tab of your past runs. Off, the Run Panel's Open in Journal button still shows a run."] = "Вкладка путеводителя с вашими прошлыми забегами. Если она выключена, кнопка «Открыть в путеводителе» на Панели забега всё равно показывает забег."
+L["The game's name for this fight is not known yet, so its kills are not counted."] = "Название этого боя в игре пока неизвестно, поэтому его убийства не считаются."

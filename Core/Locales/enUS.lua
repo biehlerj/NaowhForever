@@ -10087,3 +10087,4 @@ L["Hide Merchant's Favor"] = true
 L["All Raids"] = true
 L["Runs Tab"] = true
 L["The Journal's tab of your past runs. Off, the Run Panel's Open in Journal button still shows a run."] = true
+L["The game's name for this fight is not known yet, so its kills are not counted."] = true

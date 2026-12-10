@@ -9,6 +9,8 @@
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists
   only dungeons.
+- Dungeon Journal: Onyxia's Lair, The Barrow Deeps and Hyjal Summit show their boss loot, with drop
+  chances where enough kills are counted.
 
 ## 1.9.5
 

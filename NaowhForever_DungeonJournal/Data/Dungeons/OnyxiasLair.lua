@@ -5,12 +5,11 @@ ns.Journal.AddDungeon("OnyxiasLair", {
     name = "Onyxia's Lair",
     instance = 249,
     raid = 40,
-    note = "Opens on Forever on 9 December 2026. Its loot shows in a later version of the addon, once it is known.",
     zone = "Dustwallow Marsh", area = 15, territory = "Contested",
     entrance = { map = 1445, x = 52.9, y = 78.2 },
     wings = {
         { bosses = {
-            { npc = 10184, name = "Onyxia", model = 8570, encounters = { 1084 } },
+            { npc = 10184, name = "Onyxia", model = 8570, encounters = { 1084 }, loot = { 228162, 278550, 17067, 228165, 18205, 228166, 278549, 17078, 278551, 17064, 17068, 278548, 278552, 18813, 278553, 279047, 17075, 11302 }, chance = { 17, 15, 13, 11, 9, 9, 9, 8, 8, 6, 6, 6, 6, 4, 4, 4, 2, 1 } },
         } },
     },
 })

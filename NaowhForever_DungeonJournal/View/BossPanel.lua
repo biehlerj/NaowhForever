@@ -27,6 +27,7 @@ local TEXT_KILLS = ns.L("Kills")
 local TEXT_NOTHING_YET = ns.L("Nothing yet on this character. Kills and loot count while the Dungeon Journal is on.")
 local TEXT_LATEST = ns.L("The latest %d kills. First counted: %s.")
 local TEXT_RAID_NOT_OPEN = ns.L("The game does not name this fight yet: its kills count once the raid opens.")
+local TEXT_RAID_UNNAMED = ns.L("The game's name for this fight is not known yet, so its kills are not counted.")
 local TEXT_NOT_A_FIGHT = ns.L("In a dungeon the game keeps secret which creature died, and only names boss fights. "
     .. "This one is no boss fight to the game, so its kills cannot be counted.")
 
@@ -204,7 +205,7 @@ local BossPanel = {}
 View.BossPanel = BossPanel
 
 function BossPanel.NotCounted(dungeon)
-    if dungeon and dungeon.raid and dungeon.note then return TEXT_RAID_NOT_OPEN end
+    if dungeon and dungeon.raid then return dungeon.closed and TEXT_RAID_NOT_OPEN or TEXT_RAID_UNNAMED end
     return TEXT_NOT_A_FIGHT
 end
 
