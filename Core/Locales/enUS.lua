@@ -10085,3 +10085,5 @@ L["Which latency MS shows. Home is your connection to your realm: chat, mail and
 L["Merchant's Favor"] = true
 L["Hide Merchant's Favor"] = true
 L["All Raids"] = true
+L["Runs Tab"] = true
+L["The Journal's tab of your past runs. Off, the Run Panel's Open in Journal button still shows a run."] = true

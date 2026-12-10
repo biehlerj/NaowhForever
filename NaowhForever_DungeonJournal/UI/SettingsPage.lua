@@ -324,6 +324,8 @@ local function DeclareJournal()
               help = "How solid the Run Panel is." },
             { key = "runScale", label = "Window Scale", slider = SCALE_RANGE, unit = "%",
               scale = TO_FRACTION, help = "How big the Run Panel is." },
+            { key = "runsTab", label = "Runs Tab", toggle = true,
+              help = "The Journal's tab of your past runs. Off, the Run Panel's Open in Journal button still shows a run." },
             { label = "Show or Hide Run Panel", binding = "NAOWHFOREVER_RUNPANEL",
               help = "Press it to show or hide the Run Panel in a dungeon." },
             { key = "runSharing", label = "Run Sharing", toggle = true,

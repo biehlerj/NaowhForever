@@ -551,7 +551,7 @@ local function PlaceBar(new)
     end
     wipe(barTabs)
     for i, tab in ipairs(TABS) do barTabs[i] = tab end
-    if S.Get("runPanel") then barTabs[#barTabs + 1] = RUNS_TAB end
+    if S.Get("runPanel") and S.Get("runsTab") then barTabs[#barTabs + 1] = RUNS_TAB end
     if new and S.Get("lootFinder") then barTabs[#barTabs + 1] = FINDER_TAB end
     local crafting = new and S.Get("crafting")
     if crafting then barTabs[#barTabs + 1] = CRAFTING_TAB end
@@ -777,8 +777,8 @@ local function SettingChanged(key)
     elseif key == "openUnreleased" then
         RedrawFactions()
         RefreshHome()
-    elseif key == "runPanel" then
-        if shownTab == RUNS and not S.Get("runPanel") then TabPicked(DUNGEONS) end
+    elseif key == "runPanel" or key == "runsTab" then
+        if shownTab == RUNS and not (S.Get("runPanel") and S.Get("runsTab")) then TabPicked(DUNGEONS) end
         Arrange()
     elseif key == "lootFinder" or key == "crafting" or key == "itemSets" then
         PlaceFinder()

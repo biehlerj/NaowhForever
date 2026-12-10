@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Dungeon Journal: a Runs Tab switch hides the Journal's Runs tab and keeps the Run Panel; its Open in
+  Journal button still shows a run (/nf, Dungeon Journal, Journal, Run Panel, Runs Tab).
+
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists
   only dungeons.

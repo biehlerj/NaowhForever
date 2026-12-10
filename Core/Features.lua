@@ -209,6 +209,7 @@ ns.FEATURES = {
         crafting = false,
         itemSets = false,
         runPanel = true,
+        runsTab = true,
         newLayout = true,
         showBreadcrumbs = false,
         undermineReals = false,

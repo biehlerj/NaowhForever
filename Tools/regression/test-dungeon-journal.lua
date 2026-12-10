@@ -307,6 +307,7 @@ local function fixture(settings, noBis, language)
     local env = {
         _G = { NaowhForever = ns, ObjectiveTrackerFrame = state.gameTracker },
         strsplit = strsplit,
+        IsLoggedIn = function() return false end,
         strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end,
         wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
         issecretvalue = function() return false end,
@@ -3931,7 +3932,7 @@ end
 --  search across them, and Up and Down through the faction list
 -------------------------------------------------------------------------------
 do
-    local ns, state, S = fixture({ enabled = true })
+    local ns, state, S = fixture({ enabled = true, runPanel = true, runsTab = true })
     local J = ns.Journal
     ns.Apply()
     ns.OpenJournalWindow(J.Get("Stratholme"))
@@ -3964,6 +3965,21 @@ do
     check("a dungeon's page links the faction earned there", Said("Argent Dawn"))
     check("the switch over the list has its four parts", Said("Dungeons") and Said("Raids") and Said("Reputation")
         and Said("PvP"))
+    local function Tab(label)
+        for _, font in ipairs(state.fonts) do
+            if rawget(font, "text") == label and Shown(font) then return true end
+        end
+        return false
+    end
+    check("the Runs tab is there with the Run Panel on", Tab("Runs"))
+    S.Set("runsTab", false)
+    check("Runs Tab off takes it away", not Tab("Runs"))
+    J.OpenRun()
+    check("the Run Panel's Open in Journal still shows the runs page", Said("No runs yet."))
+    check("and a tab click leaves it", Click("Reputation") and not Said("No runs yet."))
+    ns.OpenJournalWindow(J.Get("Stratholme"))
+    S.Set("runsTab", true)
+    check("and on brings it back", Tab("Runs"))
 
     state.standings[529] = { reaction = 6, currentStanding = 12000, currentReactionThreshold = 9000,
         nextReactionThreshold = 21000 }
