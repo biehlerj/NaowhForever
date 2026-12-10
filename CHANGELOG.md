@@ -16,6 +16,9 @@
   Deeps boss now has its encounter ID, so its reminders fire in any game language (/nf raid, Raids,
   The Barrow Deeps).
 
+### Fixed
+- Raid Tools: Raid List items you don't carry no longer show as "Item 12451" instead of their name.
+
 ## 1.9.5
 
 ### Added

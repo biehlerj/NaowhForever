@@ -144,6 +144,7 @@ local function NewRow(i)
 end
 
 local function OnShow(self)
+    wipe(requested)
     for _, event in ipairs(EVENTS) do self:RegisterEvent(event) end
     Refresh()
 end
