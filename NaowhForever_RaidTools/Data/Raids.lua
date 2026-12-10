@@ -5,7 +5,7 @@ ns.RaidTools.Raids = {
     { key = "HyjalSummit", name = "Hyjal Summit", bosses = {
         { name = "Bandalar", npc = 249790, model = nil, portrait = "Bandalar", encounter = 3337, abilities = { 1250494, 1250316, 1250381, 1250387 } },
         { name = "Old Gloomlurker", npc = 250070, model = nil, portrait = "OldGloomlurker", encounter = 3338, abilities = { 1271848, 1315307, 1306438 } },
-        { name = "Time-Lost Battalion", npc = nil, model = nil, encounter = 3339, abilities = { 1290729, 1291019, 1291080, 1291107, 1291148 } },
+        { name = "Time-Lost Battalion", npc = nil, model = nil, portrait = "TimeLostBattalion", encounter = 3339, abilities = { 1290729, 1291019, 1291080, 1291107, 1291148 } },
         { name = "Sylvestris Dusksong", npc = 257638, model = nil, portrait = "SylvestrisDusksong", encounter = 3340, abilities = { 1272771, 1272758, 1272959, 1272973, 1272982 } },
         { name = "Priestess of the Eclipse", was = "Anara Chillwind", npc = 249787, model = nil, portrait = "PriestessOfTheEclipse", encounter = 3341, abilities = { 1271351, 1270650, 1286114, 1271632, 1288388, 1271352, 1270651 } },
         { name = "The Restoration of Ala'ro", was = "Elder Minderel", npc = 253861, model = nil, portrait = "RestorationOfAlaro", encounter = 3342, abilities = { 1288490, 1306794, 1307882, 1293889, 1289916, 1288561, 1286043 } },
