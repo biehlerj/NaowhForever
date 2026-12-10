@@ -21,6 +21,7 @@ globals = {
     "NaowhForever_ToggleModule",
     "BINDING_NAME_NAOWHFOREVER_HUD", "BINDING_NAME_NAOWHFOREVER_TOPBAR", "NaowhForever_ToggleTraining", "BINDING_NAME_NAOWHFOREVER_TRAINING",
     "SLASH_NAOWHFOREVER1", "SLASH_NAOWHFOREVER2", "SLASH_NAOWHFOREVER3",
+    "SLASH_NAOWHFOREVERPRT1",
     "SLASH_NAOWHFOREVERQUESTLIST1", "SLASH_NAOWHFOREVERQUESTLIST2",
     "SLASH_NAOWHFOREVERCOPY1", "SLASH_NAOWHFOREVERCOPY2", "SLASH_NAOWHFOREVERAIM1",
     "BINDING_HEADER_NAOWHFOREVER", "BINDING_HEADER_NAOWHFOREVER_TOTEMS", "BINDING_NAME_NAOWHFOREVER_BAGSPACE_PICKUP",
@@ -38,6 +39,7 @@ globals = {
 -- The game's API and constants the addon reads. A name missing here is flagged, which is
 -- how a misspelled global, or one Forever does not have, gets caught.
 read_globals = {
+    "C_InstanceEncounter", "C_RestrictedActions", "CreateTextureMarkup", "GetPhysicalScreenSize",
     "C_Bank", "C_PlayerInteractionManager", "BankFrame", "MERCHANT_HIGH_PRICE_COST",
     "GetAchievementInfo", "GetCategoryNumAchievements",
     "SetRaidTargetIconTexture", "IsRaidMarkerActive", "DoReadyCheck",

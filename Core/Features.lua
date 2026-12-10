@@ -414,6 +414,21 @@ ns.FEATURES = {
         markerBar = false,
         raidList = false,
     },
+    raidCooldowns = {
+        enabled = false,
+    },
+    raidPowerInfusion = {
+        enabled = false,
+    },
+    raidInnervate = {
+        enabled = false,
+    },
+    raidTaunts = {
+        enabled = false,
+    },
+    raidInterrupts = {
+        enabled = false,
+    },
     trackingReminder = {
         enabled = false,
         trackRacial = true,

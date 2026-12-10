@@ -169,6 +169,15 @@ local CATEGORIES = {
           { name = "Marker Bar", cards = { "Raid Tools/Marker Bar" } },
           { name = "Raid List", cards = { "Raid Tools/Raid List" } },
       } },
+    { name = "Raid Cooldowns", band = "RAIDING", navIcon = "heart",
+      subtitle = "The group's cooldowns, Power Infusion and Innervate requests, AOE taunts and the kick rotation.",
+      pages = {
+          { name = "Cooldown List", cards = { "Raid Tools/Raid Cooldowns" } },
+          { name = "Spells to Track", cards = { "Raid Tools/Spells to Track" } },
+          { name = "PI & Innervate", cards = { "Raid Tools/Requests" } },
+          { name = "Taunt Alerts", cards = { "Raid Tools/Taunt Alerts" } },
+          { name = "Interrupts", cards = { "Raid Tools/Interrupts" } },
+      } },
 }
 
 local placed, whole, firstOf, moduleHome = {}, {}, {}, {}

@@ -70,6 +70,9 @@ local PROTECTED = { "PickupAction", "PlaceAction", "SetBinding", "CreateMacro", 
     "C_Spell.PickupSpell", "C_Item.ReplaceEnchant", "HideUIPanel", "ShowUIPanel" }
 
 local UNGUARDED_ALLOWED = {
+    ["NaowhForever_RaidTools/Cooldowns/Requests.lua"] = {
+        why = "WriteMacro is called only from UpdateMacros, which waits for PLAYER_REGEN_ENABLED in combat",
+        calls = { CreateMacro = 1, EditMacro = 1 } },
     ["NaowhForever_QoL/Loot/BagSpace.lua"] = { why = "straight from a click on its own row or key",
         calls = { ["C_Container.PickupContainerItem"] = 1, DeleteCursorItem = 1 } },
     ["NaowhForever_QoL/Loot/Mail.lua"] = { why = "attachments from a click at the open mailbox",

@@ -10,6 +10,14 @@
     <Script file="AuraSounds.lua"/>
     <Script file="Markers.lua"/>
     <Script file="RaidList.lua"/>
+    <Script file="Cooldowns\Cooldowns.lua"/>
+    <Script file="Cooldowns\Sensor.lua"/>
+    <Script file="Cooldowns\Requests.lua"/>
+    <Script file="Cooldowns\Assign.lua"/>
+    <Script file="Cooldowns\RaidCDs.lua"/>
+    <Script file="Cooldowns\Taunt.lua"/>
+    <Script file="Cooldowns\Interrupts.lua"/>
+    <Script file="Cooldowns\KickShare.lua"/>
     <Script file="UI\Widgets.lua"/>
     <Script file="UI\MoveBar.lua"/>
     <Script file="UI\TimesList.lua"/>
@@ -17,4 +25,5 @@
     <Script file="UI\RaidsPage.lua"/>
     <Script file="UI\RaidListWindow.lua"/>
     <Script file="UI\SettingsPage.lua"/>
+    <Script file="UI\CooldownsPage.lua"/>
 </Ui>

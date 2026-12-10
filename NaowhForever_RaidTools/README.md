@@ -2,9 +2,11 @@
 
 Boss reminders shown as text, bars, icons or circles at the times you set from the pull, spoken or
 with a sound; a marker bar with Ready Check and Pull Timer; and the Raid List, a shopping list of
-raid consumables. Its pages sit in their own RAIDING band: Reminders (a page per raid, All Reminders
-and the reminder looks) and Raid Tools (the Marker Bar and the Raid List). Its switches and their
-defaults come from `ns.FEATURES.raidTools`.
+raid consumables; and the raid cooldowns: the group's cooldowns, Power Infusion and Innervate requests,
+AOE taunt alerts and the kick rotation. Its pages sit in their own RAIDING band: Reminders (a page per
+raid, All Reminders and the reminder looks), Raid Tools (the Marker Bar and the Raid List) and Raid
+Cooldowns. Its switches and their defaults come from `ns.FEATURES.raidTools` and, for the raid
+cooldowns, `raidCooldowns`, `raidPowerInfusion`, `raidInnervate`, `raidTaunts` and `raidInterrupts`.
 
 ## Layout
 
@@ -33,6 +35,17 @@ NaowhForever_RaidTools/
   Markers.lua                  the marker bar (RT.Markers)
   RaidList.lua                 the Raid List: each character's consumables, counted in bags and bank, and
                                when its window opens on its own (RT.RaidList)
+  Cooldowns/
+    Cooldowns.lua              the raid cooldowns' table (RT.Cooldowns): its five settings stores, sounds and
+                               speech, the messages its files pass, the HUD Editor's state and /prt
+    Sensor.lua                 a spell-filtered aura container per unit, talent ranks, class colours, spell
+                               names and pixel-snapped sizes
+    Requests.lua               the Power Infusion and Innervate popups on a whisper, and their macros
+    Assign.lua                 shares each player's PI and Innervate target with the group
+    RaidCDs.lua                the raid cooldown list, its cooldown sharing and the Spells to Track picker
+    Taunt.lua                  the line counting down an AOE taunt's hold
+    Interrupts.lua             the kick block's parsing and the box showing whose kick it is
+    KickShare.lua              the leader or an assist sends the kick block to the raid
   UI/
     Widgets.lua                the Raids page's sizes and pieces built from Naowh Forever's own (RT.UI)
     MoveBar.lua                the bar across the top during Size and Move: kinds to show, Save and Exit
@@ -41,6 +54,7 @@ NaowhForever_RaidTools/
     RaidsPage.lua              the raid pages and All Reminders (ns.BuildRaidToolsTab)
     RaidListWindow.lua         the Raid List window (/nf raidlist)
     SettingsPage.lua           the settings cards: speech and looks, the marker bar, the Raid List
+    CooldownsPage.lua          the raid cooldowns' settings cards and the kick block editor
   README.md                    this file
 ```
 
@@ -93,3 +107,43 @@ NaowhForever_RaidTools/
 - The marker bar's buttons are secure: it is built, laid out and shown or hidden only out of combat,
   and a change in combat waits for `PLAYER_REGEN_ENABLED`. `IsRaidMarkerActive` can return a secret,
   so the placed-marker line uses `SetAlphaFromBoolean`.
+- The raid cooldowns came from the separate Progress Raid Tools addon. While that addon is enabled they
+  stay off here (same addon-message prefix, macros and /prt), asked by enable state as they load. Its
+  saved settings do not move over. They use the `ProgressRT` prefix and the `PRT PI`, `PRT PI ME`,
+  `PRT INN` and `PRT INN ME` macro names, so players on either addon share cooldowns, targets and kick
+  blocks.
+- The raid cooldowns start nothing until Raid Tools and one of their five switches are on; then every
+  file's `CD.OnReady` runs once. Turning them all off again stops their displays and most events, and a
+  reload stops the addon-message listeners.
+- Their saved settings are read through `CD.Settings()`, one table per store that falls back to the
+  store's defaults. A default that is a table (`off`, `order`, a colour, a position) is copied into the
+  profile on first read, so changing it never changes the default.
+- The cooldown list knows another player's buff without reading it: each member gets an `AuraContainer`
+  filtered to the tracked spell IDs, and whether the container laid out an aura (`IsMouseOver` over its
+  bounds) says the buff is there. `EvaluateColorValueFromBoolean` carries timer state the same way; the
+  Timer Check card says whether this client returns those values exactly. Both still work while aura
+  data is secret, and either may stop working in a client update.
+- Forever has one specialization per class, and its spells are ranked: each tracked spell lists every
+  rank's buff and cast ID. castOnly spells (interrupts, stuns, AOE taunts) leave no buff, so other
+  members' are timed from their casts, which the game can hide in boss fights. Frost Trap shares
+  Freezing Trap's cooldown.
+- A buff that cannot be tied to its caster (Blessing of Protection, Innervate, Power Infusion) goes to
+  the player if they just cast it, else to a member who shared that target, else to the member it
+  landed on if their spell was ready, else to the first member with it ready, else the closest to ready.
+- Players with the addon share their own cooldowns (`C2;id:left,...`, 0 when ready), and a shared state
+  replaces what their row guessed from buffs and casts. The game hides your own cooldowns in any combat,
+  so in combat yours are timed from your last cast; a cast GUID names its spell when the spell ID is
+  hidden. Messages wait out the chat lockdown of boss fights and go at `ENCOUNTER_END`.
+- The cooldown list keeps a diagnostic log, `cdLog` (600 lines) and `cdBoss` (200, boss starts, ends and
+  held messages), in `raidTools` in the account settings, so testers can send their SavedVariables file.
+- The request popups answer any whisper during chat lockdown, since the sender and text are secret then;
+  the popup shows the sender, which can be drawn but not read. A secret cooldown read shows the request
+  anyway. Macro names set from your target keep the realm so cross-realm whispers resolve. The macro
+  limit is the literal 30: `Constants.MacroConsts.MAX_CHARACTER_MACROS` is nil on Forever at runtime.
+- Taunt Alerts key each taunt by the caster's GUID, since names can be secret in combat. Each AOE taunt
+  holds the mobs 6 seconds and has a 600 second cooldown (Forever 1.60.1); a taunt known from a shared
+  cooldown is timed from the cooldown left.
+- A kick block line can start with a label ending in a colon (Boss1: to Boss5:, Focus:); names never
+  contain one. Lines without one go in order from boss2. A name typed with a realm matches on the name.
+  The box times a cast from `UnitCastingDuration`, a duration object, since `UnitCastingInfo`'s times can
+  be secret. Packed for sending, lines are joined by `/`, which no name can contain.
