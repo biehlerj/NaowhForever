@@ -11,6 +11,10 @@
   only dungeons.
 - Dungeon Journal: Onyxia's Lair, The Barrow Deeps and Hyjal Summit show their boss loot, with drop
   chances where enough kills are counted.
+- Raid Tools: Chillhowl, Elder Tangleclaw, Khalith the Dreadspinner, Well of Sorrow and Amethrax list
+  the abilities they cast in logged pulls, so their reminders can be made from them, and every Barrow
+  Deeps boss now has its encounter ID, so its reminders fire in any game language (/nf raid, Raids,
+  The Barrow Deeps).
 
 ## 1.9.5
 

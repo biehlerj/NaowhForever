@@ -53,8 +53,10 @@ NaowhForever_RaidTools/
   demand, so `BigWigsLoader` is there by `PLAYER_LOGIN` whichever addon loaded first.
 - A reminder matches a fight by its encounter ID, or by its boss's name when the boss has no ID yet
   (`ENCOUNTER_START` passes both). Hyjal Summit's abilities come from BigWigs-style modules built from
-  logged pulls, since the journal lists spells the fights never cast; The Barrow Deeps still has bosses
-  with no ID or abilities.
+  logged pulls, since the journal lists spells the fights never cast. The Barrow Deeps' come from
+  logged pulls on Warcraft Logs Forever, and its encounter IDs from that site's list of the raid's
+  fights; Ravus and Darlissa, Del'lynar Songwood and Sonya Darkhallow had no logged pulls yet, so
+  they have no abilities.
 - Forever has no Dungeon Journal art for its own bosses, so their card portraits are ours: each boss's
   model screenshotted on black and on white, its alpha taken from the pair, cropped to the card's 2:1
   slot. A boss with journal art (Onyxia) uses that instead.

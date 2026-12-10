@@ -4910,9 +4910,9 @@ do
     Panel.Show(unnamed, from)
     check("a boss the game does not report says why", Says("no boss fight to the game"))
     local barrow = J.Get("BarrowDeeps")
-    for _, b in ipairs(barrow.wings[1].bosses) do
-        if not b.encounters then unnamed = b end
-    end
+    unnamed = {}
+    for k, v in pairs(barrow.wings[1].bosses[1]) do unnamed[k] = v end
+    unnamed.encounters = nil
     Panel.Show(unnamed, from, barrow)
     check("an open raid's boss with no known fight says so", Says("not known yet") and not Says("once the raid opens"))
 end
