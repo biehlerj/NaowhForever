@@ -20,6 +20,7 @@ local S = ns.UI.ModuleSettings("raidTools", {
     circleSize = 72, circleShape = "ring", circleFont = "", circleFontSize = 13, circleTimerSize = 22,
     circleOutline = "OUTLINE", circleColor = { r = 0, g = 0.569, b = 0.929 }, circleTimer = true, circleBack = true,
     circlePos = { point = "CENTER", relPoint = "CENTER", x = 220, y = 60 },
+    barTextX = 0, barTextY = 0, iconTextX = 0, iconTextY = 0, circleTextX = 0, circleTextY = 0, decimals = true,
     markerBar = F.markerBar, markerBarShow = "raid", markerBarSize = 26, markerBarSpacing = 4,
     markerBarButtons = true, markerBarPull = 10, markerBarBackground = "card",
     markerBarPos = { point = "CENTER", relPoint = "CENTER", x = -160, y = 340 },

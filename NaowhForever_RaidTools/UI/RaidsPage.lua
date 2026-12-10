@@ -208,7 +208,7 @@ local function NewReminder(b, spellID)
         alert.name = C_Spell.GetSpellName(spellID) or TEXT_ABILITY:format(spellID)
     end
     selected = Alerts.Add(alert)
-    Render(true)
+    Render()
 end
 
 local function Entry(i)
@@ -437,7 +437,7 @@ local function RenderRaid()
     end
 end
 
-function Render(basics)
+function Render()
     if not page or not page:IsVisible() then return end
     allPane:SetShown(raid == nil)
     raidPane:SetShown(raid ~= nil)
@@ -450,7 +450,7 @@ function Render(basics)
     local editing = selected ~= nil and not grid
     right:SetShown(editing)
     empty:SetShown(not editing)
-    if editing then Editor.Show(selected, basics) end
+    if editing then Editor.Show(selected) end
 end
 
 local function OpenImport()
@@ -507,7 +507,7 @@ local function BuildLeft()
     local create = W.Button(allPane, TEXT_CREATE, true, function()
         Editor.Flush()
         selected = Alerts.Add(Alerts.New())
-        Render(true)
+        Render()
     end)
     create:SetPoint("BOTTOMLEFT", PAD, PAD)
     local import = W.Button(allPane, TEXT_IMPORT, false, function()
@@ -626,7 +626,7 @@ local function Host(parent)
         raid, boss = forRaid, nil
         selected = not forRaid and Alerts.List()[1] or nil
     end
-    Render(true)
+    Render()
 end
 
 function ns.BuildRaidToolsTab(parent, y, key)

@@ -101,7 +101,7 @@ end
 local function Remaining(seconds, hide)
     if hide then return "" end
     if seconds <= 0 then return "0" end
-    if seconds < DECIMALS_UNDER then return ("%.1f"):format(seconds) end
+    if seconds < DECIMALS_UNDER and S.Get("decimals") then return ("%.1f"):format(seconds) end
     return tostring(ceil(seconds))
 end
 
@@ -155,7 +155,6 @@ function build.Bar(parent)
     f.edge:SetWidth(BAR_EDGE)
     f.edge:SetColorTexture(GO.r, GO.g, GO.b)
     f.name = f.fill:CreateFontString(nil, "OVERLAY")
-    f.name:SetPoint("LEFT", BAR_INSET, 0)
     f.time = f.fill:CreateFontString(nil, "OVERLAY")
     f.time:SetPoint("RIGHT", -BAR_INSET, 0)
     f.ticks = {}
@@ -167,6 +166,8 @@ function build.Bar(parent)
         local font, size, outline = Get(style, "barFont"), Get(style, "barFontSize"), Get(style, "barOutline")
         Parts.HudFont(self.name, font, size, outline)
         Parts.HudFont(self.time, font, size, outline)
+        self.name:ClearAllPoints()
+        self.name:SetPoint("LEFT", BAR_INSET + Get(style, "barTextX"), Get(style, "barTextY"))
         self.stepY = Get(style, "barHeight") + Get(style, "barSpacing")
     end
     function f:Start(item)
@@ -223,9 +224,10 @@ function build.Icon(parent)
     f.time = f.swipe:CreateFontString(nil, "OVERLAY")
     f.time:SetPoint("CENTER")
     f.name = f:CreateFontString(nil, "OVERLAY")
-    f.name:SetPoint("TOP", f, "BOTTOM", 0, -NAME_GAP)
     function f:Style(style)
         local size = Get(style, "iconSize")
+        self.name:ClearAllPoints()
+        self.name:SetPoint("TOP", self, "BOTTOM", Get(style, "iconTextX"), Get(style, "iconTextY") - NAME_GAP)
         self:SetSize(size, size)
         local font, outline = Get(style, "iconFont"), Get(style, "iconOutline")
         Parts.HudFont(self.name, font, Get(style, "iconFontSize"), outline)
@@ -261,8 +263,9 @@ function build.Circle(parent)
     f.time = f.swipe:CreateFontString(nil, "OVERLAY")
     f.time:SetPoint("CENTER")
     f.name = f:CreateFontString(nil, "OVERLAY")
-    f.name:SetPoint("TOP", f, "BOTTOM", 0, -NAME_GAP)
     function f:Style(style)
+        self.name:ClearAllPoints()
+        self.name:SetPoint("TOP", self, "BOTTOM", Get(style, "circleTextX"), Get(style, "circleTextY") - NAME_GAP)
         local size, shape = Get(style, "circleSize"), SHAPES[Get(style, "circleShape")] or SHAPES.ring
         self:SetSize(size, size)
         self.back:SetTexture(shape)
@@ -590,7 +593,10 @@ local function Opaque()
 end
 
 function Display.Edit(kind)
-    if not editPanel then editPanel = Parts.SidePanel({}, EditView, Opaque) end
+    if not editPanel then
+        editPanel = Parts.SidePanel({}, EditView, Opaque)
+        editPanel:SetFrameStrata("DIALOG")
+    end
     if editPanel:IsShown() and editPanel.kind == kind then return editPanel:Hide() end
     editPanel.kind = kind
     editPanel.title:SetText(MOVER_LABEL[kind])

@@ -23,7 +23,7 @@ local AURA_SOUND_WIDTH = 240
 
 local TABS = { "Basics", "Trigger", "Display", "Sound", "Load" }
 local TYPES = { "Text", "Bar", "Icon", "Circle" }
-local TRIGGERS = { { "pull", "Pull" }, { "cast", "Boss Cast" }, { "emote", "Boss Emote or Yell" } }
+local TRIGGERS = { { "pull", "Pull" }, { "emote", "Boss Emote or Yell" } }
 local AURA_SOUND = { [""] = "Off", applied = "When it lands on me", removed = "When it fades from me" }
 local AURA_SOUND_ORDER = { "", "applied", "removed" }
 local ROLES = { { "tank", "Tank" }, { "healer", "Healer" }, { "dps", "DPS" }, { "melee", "Melee" }, { "ranged", "Ranged" } }
@@ -39,8 +39,8 @@ local TEXT_SUB = "%s  -  %s"
 local TEXT_BOSS_ID = "Boss %s"
 local TEXT_NO_BOSS = "No boss yet"
 local TEXT_TIMES = "TRIGGER TIMES: SECONDS FROM ITS PHASE OR TRIGGER"
-local TEXT_TRIGGER_HELP = "A cast or emote reminder comes up its trigger times after it, or at once with none, "
-    .. "and stays for Show This Early. Which casts: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
+local TEXT_TRIGGER_HELP = "An emote reminder comes up its trigger times after the emote, or at once with none, "
+    .. "and stays for Show This Early. Which emotes: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
 local TEXT_AURA_SOUND_HELP = "Plays the sound above when the Display tab's spell is on you, in raids, "
     .. "even when the game hides your auras."
 local TEXT_PHASES_HELP = "Phase 1 starts at the pull. Later phases start when BigWigs moves the boss to that stage, so they need BigWigs."
@@ -227,7 +227,7 @@ function build.Basics(parent)
     local label = W.Label(parent, W.SMALL_SIZE, T.muted)
     label:SetPoint("TOPLEFT", x, top)
     label:SetText(TEXT_SOUND)
-    local speak = CheckAt(parent, x, top - W.LABEL_HEIGHT - TOGGLE_DROP, WIDTH - x, "Speak it",
+    local speak = CheckAt(parent, x, top - W.LABEL_HEIGHT - TOGGLE_DROP, WIDTH - x, "TTS",
         function(alert) return alert.tts end,
         function(alert, value) alert.tts = value end)
     refresh[#refresh + 1] = speak._refreshValue
@@ -252,13 +252,10 @@ function build.Trigger(parent)
     refresh[#refresh + 1] = function(alert)
         for key, tile in pairs(tiles) do W.Choose(tile, key == alert.trigger) end
     end
-    TextCell(parent, 0, 1, 1, "BOSS SPELL ID",
-        function(alert) return alert.castID ~= 0 and alert.castID or "" end,
-        function(alert, value) alert.castID = tonumber(value) or 0 end)
-    TextCell(parent, 1, 1, 1, "WHICH CASTS",
+    TextCell(parent, 0, 1, 1, "WHICH EMOTES",
         function(alert) return alert.casts end,
         function(alert, value) alert.casts = value end)
-    TextCell(parent, 2, 1, 2, "EMOTE OR YELL TEXT",
+    TextCell(parent, 1, 1, 3, "EMOTE OR YELL TEXT",
         function(alert) return alert.emote end,
         function(alert, value) alert.emote = value end)
     Help(parent, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_TRIGGER_HELP)
@@ -296,13 +293,13 @@ function build.Display(parent)
 end
 
 function build.Sound(parent)
-    ToggleCell(parent, 0, 0, 1, "Speak it",
+    ToggleCell(parent, 0, 0, 1, "TTS",
         function(alert) return alert.tts end,
         function(alert, value) alert.tts = value end)
-    TextCell(parent, 1, 0, 3, "WORDS TO SPEAK: BLANK SPEAKS THE DISPLAY TEXT",
+    TextCell(parent, 1, 0, 3, "TTS TEXT: BLANK READS THE DISPLAY TEXT",
         function(alert) return alert.say end,
         function(alert, value) alert.say = value end)
-    NumberCell(parent, 0, 1, "SPEAK AT (S LEFT)", "ttsTimer", 5)
+    NumberCell(parent, 0, 1, "TTS AT (S LEFT)", "ttsTimer", 5)
     NumberCell(parent, 1, 1, "COUNT DOWN THE LAST (S)", "countdown", 0)
     local x, y = Cell(parent, 2, 1, 2, "OR PLAY A SOUND")
     SoundPicker(parent, x, y)
@@ -456,12 +453,9 @@ local function BuildFields()
     local fields = CreateFrame("Frame", nil, pane)
     fields:SetPoint("TOPLEFT", 0, -HEAD_TOP)
     fields:SetSize(WIDTH, CELL_HEIGHT)
-    TextCell(fields, 0, 0, 2, "REMINDER NAME",
+    TextCell(fields, 0, 0, 3, "REMINDER NAME",
         function(alert) return alert.name end,
         function(alert, value) alert.name = value ~= "" and value or alert.name end)
-    TextCell(fields, 2, 0, 1, "GROUP",
-        function(alert) return alert.group end,
-        function(alert, value) alert.group = value end)
     TextCell(fields, 3, 0, 1, "BOSS ID",
         function(alert) return alert.encounterID ~= 0 and alert.encounterID or "" end,
         function(alert, value) alert.encounterID = tonumber(value) or 0 end)
@@ -503,9 +497,8 @@ function E.Build(parent)
     return pane
 end
 
-function E.Show(alert, basics)
+function E.Show(alert)
     E.alert = alert
-    if basics then tab = TABS[1] end
     title:SetText(alert.name:upper())
     sub:SetText(TEXT_SUB:format(E.BossName(alert), alert.group ~= "" and alert.group or alert.type))
     for i, name in ipairs(TABS) do

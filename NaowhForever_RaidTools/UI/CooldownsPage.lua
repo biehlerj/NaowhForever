@@ -195,6 +195,10 @@ Settings.Page(CD.TAUNT_PAGE, CD.SettingsStore("taunt")):Card({
         { key = "sound", label = "Sound", choice = SOUNDS },
         { key = "speak", label = "Say Words", toggle = true },
         { key = "speakText", label = "Words to Say", text = true, needs = "speak" },
+        { key = "decimals", label = "Tenths of a Second", toggle = true,
+          help = "Shared with the Raid Tools reminders' countdowns.",
+          get = function() return RT.Settings.Get("decimals") end,
+          set = function(v) RT.Settings.Set("decimals", v) end },
     },
 })
 

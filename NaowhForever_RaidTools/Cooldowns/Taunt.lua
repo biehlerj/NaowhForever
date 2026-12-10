@@ -9,7 +9,7 @@ local TICK = 0.1
 local ROW_GAP = 2
 local SAMPLE = { name = "Warrior", class = "WARRIOR", spell = 1161, ends = math.huge, shown = 4.2 }
 
-local TEXT_LINE = "%s %s  |cffffffff%.1f|r"
+local TEXT_LINE = "%s %s  |cffffffff%s|r"
 
 local frame
 local last = {}
@@ -65,7 +65,9 @@ local function Refresh()
     for i, t in ipairs(list) do
         local row = Row(i)
         row:SetFont(CD.GetFont(), size, "OUTLINE")
-        row:SetText(TEXT_LINE:format(Coloured(t.name, t.class), C_Spell.GetSpellName(t.spell) or "", t.shown or t.ends - now))
+        local left = t.shown or t.ends - now
+        left = ns.RaidToolsSettings.Get("decimals") and ("%.1f"):format(left) or tostring(math.ceil(left))
+        row:SetText(TEXT_LINE:format(Coloured(t.name, t.class), C_Spell.GetSpellName(t.spell) or "", left))
         row:Show()
     end
     for i = #list + 1, #rows do rows[i]:Hide() end

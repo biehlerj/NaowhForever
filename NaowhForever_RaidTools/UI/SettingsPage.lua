@@ -18,6 +18,7 @@ local ICON_RANGE, CIRCLE_RANGE = { 24, 128, 1 }, { 32, 160, 1 }
 local MARKER_RANGE, MARKER_SPACING_RANGE = { 16, 48, 1 }, { 0, 16, 1 }
 local PULL_RANGE = { 3, 30, 1 }
 local X_RANGE, Y_RANGE = { -2600, 2600, 1 }, { -900, 900, 1 }
+local TEXT_OFFSET_RANGE = { -100, 100, 1 }
 local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } }
 local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
 local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" }, { "right", "left", "down", "up" } }
@@ -63,6 +64,8 @@ if not RT.STANDALONE_ON then
         rows = {
             { label = "Place the Reminders", buttonText = "Move", button = function() RT.Display.Unlock() end,
               needs = On, why = OFF },
+            { key = "decimals", label = "Tenths of a Second", toggle = true, needs = On, why = OFF,
+              help = "Countdowns under 3 seconds show tenths, like 2.4. Also used by Taunt Alerts." },
         },
     })
 
@@ -78,7 +81,7 @@ if not RT.STANDALONE_ON then
 
     page:Card({
         id = "speech", name = "Speech", order = ORDER.speech, switch = "ttsOn",
-        help = "Reminders set to Speak It read their words aloud as they come up.",
+        help = "Reminders set to TTS read their words aloud as they come up.",
         rows = {
             { key = "ttsVolume", label = "Volume", slider = VOLUME_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
             { key = "ttsRate", label = "Speed", slider = RATE_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
@@ -116,6 +119,8 @@ if not RT.STANDALONE_ON then
             { key = "barColor", label = "Bar Color", colour = true, needs = On, why = OFF },
             { key = "barTextColor", label = "Text Color", colour = true, needs = On, why = OFF },
             TextLook("bar"),
+            { key = "barTextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
+            { key = "barTextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
             Look("bar", { bar = "Naowh Gradient", needs = On, why = OFF }),
             Group("Position"),
             Offset("bar", "x"),
@@ -136,6 +141,8 @@ if not RT.STANDALONE_ON then
             { key = "iconTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("iconTimer"),
               why = "Needs Show Timer" },
             TextLook("icon"),
+            { key = "iconTextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
+            { key = "iconTextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
             Group("Position"),
             Offset("icon", "x"),
             Offset("icon", "y"),
@@ -155,6 +162,8 @@ if not RT.STANDALONE_ON then
             { key = "circleTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("circleTimer"),
               why = "Needs Show Timer" },
             TextLook("circle"),
+            { key = "circleTextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
+            { key = "circleTextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
             Group("Position"),
             Offset("circle", "x"),
             Offset("circle", "y"),
