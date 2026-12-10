@@ -12,6 +12,8 @@
   Time-Lost Battalion and Ancient of Decay are no longer empty and the others drop journal spells the
   fight never uses (/nf raid, Raids, Hyjal Summit).
 - Dungeon Journal: boss loot updated from the latest Forever loot lists.
+- Character window: the enchant beside a slot drops the game's "Enchanted:" and uses short stat
+  names, so an armor kit reads "+6 SP, +40 Armor" and "+6 Intellect, +5 Spirit" reads "+6 Int, +5 Spi".
 
 ## 1.9.4
 

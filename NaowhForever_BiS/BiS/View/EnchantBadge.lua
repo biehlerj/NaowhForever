@@ -185,7 +185,7 @@ function B.View.PaintPlannedEnchant(button, list, slot)
     if id then spell, picked = Enchants.Planned(list, slot) end
     button.slot, button.item, button.spell = slot, id, spell
     if spell then
-        button.text:SetText(PlannedText(spell))
+        button.text:SetText(Enchants.Short(PlannedText(spell)))
         button.text:SetTextColor(HAVE_RGB.r, HAVE_RGB.g, HAVE_RGB.b)
     elseif picked then
         button.text:SetText(TEXT_NO_ENCHANT)
@@ -214,7 +214,7 @@ function B.View.PaintEnchantText(text, link, enchanted, bare)
     local can, current = false, 0
     if link then can, current = Enchants.Enchantable(link) end
     if current ~= 0 and enchanted then
-        text:SetText(Enchants.Text(current, link) or TEXT_ENCHANTED)
+        text:SetText(Enchants.Short(Enchants.Text(current, link)) or TEXT_ENCHANTED)
         text:SetTextColor(HAVE_RGB.r, HAVE_RGB.g, HAVE_RGB.b)
     elseif can and current == 0 and bare then
         text:SetText(TEXT_NO_ENCHANT)

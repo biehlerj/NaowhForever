@@ -611,9 +611,13 @@ check("beside the bracers, one we do not know of just says it is enchanted, in g
 state.enchants = { [9] = 1891 }
 shown, r = PaintText(true, true)
 check("one we know, its effect", shown == "+4 Stats" and r == HAVE)
-state.enchants, state.enchantLine = { [9] = 8482 }, "Spell Power +6 and Armor +40"
+state.enchants, state.enchantLine = { [9] = 8482 }, "Enchanted: Spell Power +6 and Armor +40"
 shown, r = PaintText(true, true)
-check("an armor kit reads as the game words it, stats first", shown == "+6 Spell Power, +40 Armor" and r == HAVE)
+check("an armor kit reads as the game words it, stats first, without Enchanted and in short",
+    shown == "+6 SP, +40 Armor" and r == HAVE)
+check("stat names in short beside a slot", E.Short("+6 Intellect, +5 Spirit") == "+6 Int, +5 Spi"
+    and E.Short("+20 Shadow Damage") == "+20 Shadow Dmg" and E.Short("+4 Stats") == "+4 Stats"
+    and E.Short("+4 Mana every 5 sec") == "+4 MP5")
 state.enchants, state.enchantLine = { [9] = 37 }, "Weapon Chain - Immune Disarm"
 check("a weapon chain gives what it does", PaintText(true, true) == "Immune Disarm")
 state.enchants, state.enchantLine = { [9] = 85 }, "+3 Armor"
@@ -669,7 +673,7 @@ local planned, picked = E.Planned(list, 9)
 check("on: the bracers' planned enchant is the best for them", planned and not picked
     and planned == E.Advise(9).now)
 check("shown beside the pick, in green", view.rows[9].planned:IsShown()
-    and view.rows[9].planned.text.text == E.Text(ns.BiSEnchants[planned].enchant))
+    and view.rows[9].planned.text.text == E.Short(E.Text(ns.BiSEnchants[planned].enchant)))
 local gain = Planned9()
 E.Plan(9, false)
 local without, intWithout = Planned9(), Planned9("ITEM_MOD_INTELLECT_SHORT")

@@ -28,6 +28,15 @@ local TEXT_SPELL_POWER, TEXT_HEALING = ns.L("+%s Spell Power"), ns.L("+%s Healin
 local TWO_STATS = "^(.-) %+(%d+) and (.-) %+(%d+)$"
 local TWO_STATS_SHORT = "+%s %s, +%s %s"
 local NAMED = " %- (.+)$"
+-- The game's own words for a kit open with "Enchanted: ", which says nothing beside an enchanted slot.
+local ENCHANTED = (ENCHANTED_TOOLTIP_LINE or "Enchanted: %s"):match("^(.-)%%s") or ""
+-- Beside a slot, room is short: stat names in the short forms players use.
+local SHORT = {
+    { ns.L("Spell Power"), ns.L("SP") }, { ns.L("Attack Power"), ns.L("AP") },
+    { ns.L("Intellect"), ns.L("Int") }, { ns.L("Stamina"), ns.L("Stam") }, { ns.L("Strength"), ns.L("Str") },
+    { ns.L("Agility"), ns.L("Agi") }, { ns.L("Spirit"), ns.L("Spi") }, { ns.L("Defense"), ns.L("Def") },
+    { ns.L("Damage"), ns.L("Dmg") }, { ns.L("Mana every 5 sec"), ns.L("MP5") },
+}
 local NONE = {}
 
 local order, byEnchant
@@ -208,6 +217,7 @@ local function GameText(current, link)
     for _, line in ipairs(data and data.lines or NONE) do
         if line.type == kind and line.leftText then
             local text = line.leftText
+            if ENCHANTED ~= "" and text:sub(1, #ENCHANTED) == ENCHANTED then text = text:sub(#ENCHANTED + 1) end
             local a, x, b, y = text:match(TWO_STATS)
             text = a and TWO_STATS_SHORT:format(x, a, y, b) or text:match(NAMED) or text
             gameText[current] = text
@@ -231,6 +241,16 @@ function E.Text(current, link)
     -- A proc's text is a scoring average, so it shows the name instead, less "Enchant Boots - ".
     local name = C_Spell.GetSpellName(spell)
     return name and (name:match(NAMED) or name)
+end
+
+-- An enchant's text in short, for beside a slot: "+6 Intellect, +5 Spirit" is "+6 Int, +5 Spi".
+function E.Short(text)
+    if not text then return nil end
+    for i = 1, #SHORT do
+        local long, short = SHORT[i][1], SHORT[i][2]
+        text = text:gsub("%f[%w]" .. long:gsub("%p", "%%%0") .. "%f[%W]", (short:gsub("%%", "%%%%")))
+    end
+    return text
 end
 
 function E.ToDo(slot)
