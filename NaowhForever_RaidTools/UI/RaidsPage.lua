@@ -22,6 +22,8 @@ local TEXT_INSET = 9
 -- The Dungeon Journal's boss portraits, 2:1, by encounter; Forever's own bosses have none.
 local PORTRAITS = { [1084] = 1379025 }
 local PORTRAIT_CROP = { 0, 0.7, 0.15, 0.85 }
+local BOSS_ART = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\Bosses\\"
+local FULL_CROP = { 0, 1, 0, 1 }
 local IMPORT_W, IMPORT_H, IMPORT_BOX_TOP, IMPORT_BUTTON_W = 600, 380, 74, 120
 local ALL = "all"
 
@@ -423,8 +425,10 @@ local function RenderRaid()
         if b then
             card.boss = b
             card.name:SetText(b.name)
-            local portrait = PORTRAITS[b.encounter]
+            local portrait, crop = PORTRAITS[b.encounter], PORTRAIT_CROP
+            if not portrait and b.portrait then portrait, crop = BOSS_ART .. b.portrait, FULL_CROP end
             card.portrait:SetTexture(portrait)
+            card.portrait:SetTexCoord(unpack(crop))
             card.portrait:SetShown(portrait ~= nil)
             card.text:SetPoint("LEFT", portrait and GRID.portrait * 2 or TEXT_INSET, 0)
             local n = #BossAlerts(b)
@@ -528,7 +532,6 @@ local function BossCard(i)
     card.portrait = card:CreateTexture(nil, "ARTWORK")
     card.portrait:SetSize(GRID.portrait * 2, GRID.portrait)
     card.portrait:SetPoint("LEFT", 1, 0)
-    card.portrait:SetTexCoord(unpack(PORTRAIT_CROP))
     card.text = CreateFrame("Frame", nil, card)
     card.text:SetPoint("TOP")
     card.text:SetPoint("BOTTOMRIGHT", -TEXT_INSET, 0)

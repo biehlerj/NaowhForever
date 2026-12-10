@@ -17,6 +17,8 @@ NaowhForever_RaidTools/
   Data/
     Raids.lua                  Forever's raids, bosses and abilities, written by Tools/build/raid_tools.py
     Presets.lua                Naowh's reminders shipped to everyone, as Export all lines (RT.Presets)
+  Media/
+    Bosses/                    the boss cards' portraits, one per raid data portrait name
   Alerts.lua                   the reminders: their saved form, the alert: line Export and Import use, and
                                which ones load for a fight (RT.Alerts)
   View/
@@ -53,6 +55,9 @@ NaowhForever_RaidTools/
   (`ENCOUNTER_START` passes both). Hyjal Summit's abilities come from BigWigs-style modules built from
   logged pulls, since the journal lists spells the fights never cast; The Barrow Deeps still has bosses
   with no ID or abilities.
+- Forever has no Dungeon Journal art for its own bosses, so their card portraits are ours: each boss's
+  model screenshotted on black and on white, its alpha taken from the pair, cropped to the card's 2:1
+  slot. A boss with journal art (Onyxia) uses that instead.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
   Import.
 - Presets ship as Export all lines in `Data/Presets.lua`. Export gives each reminder a key (`pre:`, its
