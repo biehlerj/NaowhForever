@@ -66,7 +66,8 @@ local function Complete(dungeon, done, total)
 end
 
 local function Listed(dungeon)
-    return J.FactionShown(dungeon)
+    local raids = J.DungeonList.raids
+    return (raids == nil or (dungeon.raid ~= nil) == raids) and J.FactionShown(dungeon)
         and not (S.Get("hideCompleted") and Complete(dungeon, Quests.Progress(dungeon.quests)))
 end
 
@@ -277,7 +278,7 @@ local function PaintRow(row, selected, current)
     return PaintCounts(row, dungeon)
 end
 
-local List = {}
+local List = { raids = false }
 J.DungeonList = List
 
 List.GROUPS, List.ORDER, List.CLOSED_KEYS = GROUPS, ORDER, CLOSED_KEYS

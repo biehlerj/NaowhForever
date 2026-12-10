@@ -124,7 +124,7 @@ NaowhForever_DungeonJournal/
   UI/                  where it shows
     ListParts.lua      what the window's two lists share: scroll, row bands, group titles
     DungeonList.lua    the window's list of dungeons, grouped by your level, each with your quests there done of total
-    Home.lua           New Layout's first page: every dungeon as a card on its painting, grouped by your level
+    Home.lua           New Layout's first page: every dungeon, or every raid on the Raids tab, as a card on its painting, grouped by your level
     FactionList.lua    the window's list on the Reputation and PvP tabs
     FactionHome.lua    New Layout's Reputation page: every faction as a card under its group
     Recent.lua         Recent on the window's title bar, not in New Layout: this character's latest kills and loot

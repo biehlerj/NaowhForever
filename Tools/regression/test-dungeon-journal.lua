@@ -3962,7 +3962,7 @@ do
         end
     end
     check("a dungeon's page links the faction earned there", Said("Argent Dawn"))
-    check("the switch over the list has its three parts", Said("Dungeons & Raids") and Said("Reputation")
+    check("the switch over the list has its four parts", Said("Dungeons") and Said("Raids") and Said("Reputation")
         and Said("PvP"))
 
     state.standings[529] = { reaction = 6, currentStanding = 12000, currentReactionThreshold = 9000,
@@ -4054,8 +4054,15 @@ do
         and Said("Warsong Gulch") and Said("Legs, wrists and hands.") and Said("Darkspear Islands"))
 
     -- Back to the dungeons: the page last shown there.
-    check("the first tab goes back", Click("Dungeons & Raids"))
+    check("the first tab goes back", Click("Dungeons"))
     check("to the dungeon last shown", state.account.journalTab == "dungeons" and Said("Argent Dawn"))
+    check("the Raids tab opens a raid", Click("Raids") and state.account.journalTab == "raids")
+    local List = J.DungeonList
+    check("it lists raids, not dungeons", List.Listed(J.Get("OnyxiasLair")) and not List.Listed(J.Get("Deadmines")))
+    check("Down from a raid stays among raids", List.Next(J.Get("OnyxiasLair"), 1).raid ~= nil)
+    check("and Dungeons comes back from it", Click("Dungeons") and state.account.journalTab == "dungeons"
+        and Said("Argent Dawn"))
+    check("Dungeons lists dungeons, not raids", List.Listed(J.Get("Deadmines")) and not List.Listed(J.Get("OnyxiasLair")))
 
     -- A search finds a faction by its name, with its rewards and a link to it.
     state.searchBox:SetText("argent dawn")

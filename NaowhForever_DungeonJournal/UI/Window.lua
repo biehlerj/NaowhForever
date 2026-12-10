@@ -44,12 +44,13 @@ local SETS_TAB_W = 76
 local PANE_COLUMNS = 1
 local PANE_RIGHT = 10
 local SCREEN_MARGIN = 32
-local DUNGEONS = "dungeons"
+local DUNGEONS, RAIDS = "dungeons", "raids"
 local REPUTATION, PVP = "reputation", "pvp"
 local RUNS = "runs"
 local RUNS_TAB = { key = RUNS, label = "Runs" }
 local TABS = {
-    { key = DUNGEONS, label = "Dungeons & Raids" },
+    { key = DUNGEONS, label = "Dungeons" },
+    { key = RAIDS, label = "Raids" },
     { key = "reputation", label = "Reputation" },
     { key = "pvp", label = "PvP" },
 }
@@ -65,7 +66,7 @@ local TEXT_DATA_HELP = ns.L("Faction rewards, their standings and prices, and th
     .. "are read from it. A daily check moves them on to each new build.")
 local TEXT_DATA_NOTE = ns.L("Game data: build ")
 local TEXT_BACK = ns.L("Back")
-local TEXT_HOME = { dungeons = "All Dungeons", reputation = "All Factions", pvp = "PvP Rank" }
+local TEXT_HOME = { dungeons = "All Dungeons", raids = "All Raids", reputation = "All Factions", pvp = "PvP Rank" }
 local TEXT_FINDER = ns.L("Loot Finder")
 local TEXT_FINDER_HINT = ns.L("Find loot from every dungeon by its slot, armor type and stats.")
 local TEXT_CRAFTING = ns.L("Crafting")
@@ -99,12 +100,16 @@ local function DataDate(text)
 end
 
 local function TabOf(page)
-    return page.tab or DUNGEONS
+    return page.tab or page.raid and RAIDS or DUNGEONS
 end
 
 local function SavedTab()
     local tab = ns.AccountSettings().journalTab
-    return (tab == "reputation" or tab == "pvp") and tab or DUNGEONS
+    return (tab == RAIDS or tab == "reputation" or tab == "pvp") and tab or DUNGEONS
+end
+
+local function Listing(tab)
+    return tab == DUNGEONS or tab == RAIDS
 end
 
 local function Wide()
@@ -126,7 +131,7 @@ local function ShowLists()
     if not shownTab then return end
     local wide = Wide()
     local hidden = S.Get("listHidden") and not wide
-    local dungeons = shownTab == DUNGEONS or shownTab == RUNS
+    local dungeons = Listing(shownTab) or shownTab == RUNS
     local sides = shownTab ~= "reputation"
     listFrame:SetShown(dungeons and not hidden and not wide)
     factionFrame:SetShown(not dungeons and not hidden and not wide)
@@ -138,13 +143,39 @@ end
 local function ShowTab(tab)
     shownTab = tab
     ns.AccountSettings().journalTab = tab
-    view.watchFactions = tab ~= DUNGEONS
+    view.watchFactions = not Listing(tab)
+    local raids
+    if Listing(tab) then raids = tab == RAIDS end
+    if (Listing(tab) or tab == RUNS) and List.raids ~= raids then
+        List.raids = raids
+        List.Layout()
+        if homeFrame then Home.Layout() end
+    end
     if S.Get("newLayout") then Arrange() else ShowLists() end
     Parts.PaintTabs(window.tabBar, tab)
 end
 
 local function FirstPage(tab)
-    if tab == DUNGEONS then return J.Suggested() end
+    if tab == DUNGEONS then
+        local page = J.Suggested()
+        if not page.raid then return page end
+        local level, first = UnitLevel("player"), nil
+        for _, dungeon in ipairs(J.Dungeons()) do
+            if not dungeon.raid then
+                local levels = J.Levels(dungeon)
+                if levels and level >= levels[1] and level <= levels[2] then return dungeon end
+                first = first or dungeon
+            end
+        end
+        return first
+    end
+    if tab == RAIDS then
+        local page = J.Suggested()
+        if page.raid then return page end
+        for _, dungeon in ipairs(J.Dungeons()) do
+            if dungeon.raid then return dungeon end
+        end
+    end
     if tab == "pvp" then return J.RANK end
     return Factions.First(tab) or J.Suggested()
 end
@@ -385,7 +416,7 @@ end
 local function Step(key)
     if atHome and Wide() or shownTab == RUNS then return end
     local by = key == "UP" and -1 or 1
-    Select(shownTab == DUNGEONS and List.Next(selected, by) or Factions.Next(selected, by))
+    Select(Listing(shownTab) and List.Next(selected, by) or Factions.Next(selected, by))
 end
 
 local function FocusSearch()
@@ -470,7 +501,7 @@ local function PlaceContent(hidden)
 end
 
 local function Paned()
-    return Wide() and shownTab == DUNGEONS and not atHome and shownQuery == "" and not finding
+    return Wide() and Listing(shownTab) and not atHome and shownQuery == "" and not finding
 end
 
 function ApplyMode()
@@ -551,7 +582,7 @@ end
 
 function ShowHome()
     local home = HomeShown()
-    local dungeons, factions = home and shownTab == DUNGEONS, home and shownTab == REPUTATION
+    local dungeons, factions = home and Listing(shownTab), home and shownTab == REPUTATION
     local runs = shownTab == RUNS and shownQuery == "" and not finding
     if runs and not runsFrame then
         runsFrame = J.RunsPage.Build(window)
@@ -625,7 +656,7 @@ local function BackClicked()
 end
 
 local function Drawn()
-    if shownTab == DUNGEONS or shownTab == RUNS then List.Paint(selected) else Factions.Paint(selected) end
+    if Listing(shownTab) or shownTab == RUNS then List.Paint(selected) else Factions.Paint(selected) end
 end
 
 local function ShowFavourite(page, itemID)
@@ -724,7 +755,7 @@ local function ApplyProfile()
 end
 
 local function RedrawFactions()
-    if shownTab == DUNGEONS or shownTab == RUNS then return end
+    if Listing(shownTab) or shownTab == RUNS then return end
     Factions.Layout(shownTab)
     Factions.Paint(selected)
 end

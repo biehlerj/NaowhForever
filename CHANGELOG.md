@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+- Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists
+  only dungeons.
+
 ## 1.9.5
 
 ### Added

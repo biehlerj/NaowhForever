@@ -10084,3 +10084,4 @@ L["World"] = true
 L["Which latency MS shows. Home is your connection to your realm: chat, mail and the Auction House. World is your connection to the game world: combat, spells and movement."] = true
 L["Merchant's Favor"] = true
 L["Hide Merchant's Favor"] = true
+L["All Raids"] = true
