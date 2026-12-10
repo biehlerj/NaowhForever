@@ -16,6 +16,7 @@ NaowhForever_RaidTools/
                                the helpers its files share
   Data/
     Raids.lua                  Forever's raids, bosses and abilities, written by Tools/build/raid_tools.py
+    Presets.lua                Naowh's reminders shipped to everyone, as Export all lines (RT.Presets)
   Alerts.lua                   the reminders: their saved form, the alert: line Export and Import use, and
                                which ones load for a fight (RT.Alerts)
   View/
@@ -54,6 +55,13 @@ NaowhForever_RaidTools/
   with no ID or abilities.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
   Import.
+- Presets ship as Export all lines in `Data/Presets.lua`. Export gives each reminder a key (`pre:`, its
+  maker's character and its ID) that it keeps, and `raidTools.presets` keeps the line last seeded per key.
+  So a preset is added once, deleting it keeps it gone (Settings, Naowh's Presets, Restore puts it back),
+  a new version replaces a copy only while the player has not changed it (turning it on or off does not
+  count), and one taken out of the file leaves with it on the same terms. Import and Duplicate drop the
+  key, so a shared or copied reminder is the player's own. To ship Naowh's reminders: /nf raid, All
+  Reminders, Export all on his account, and paste the lines in place of the file's old ones.
 - A cast reminder counts its boss spell's casts on boss1 to boss5 only. A cast that starts and then
   succeeds counts once: by its cast GUID, or, when that is hidden, by not counting a success for a spell
   that has had a cast start. A spell ID or emote text the game hides is skipped, so these reminders only

@@ -1,4 +1,4 @@
--- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to the boss's casts and emotes, and read or written as text.
+-- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to the boss's casts and emotes, read or written as text, and seeded from the shipped presets.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -182,6 +182,7 @@ function Alerts.Line(alert)
         "emote:" .. Clean(alert.emote),
         "casts:" .. Clean(alert.casts),
         "dsound:" .. alert.auraSound,
+        "pre:" .. Clean(alert.preset or ""),
     }
     return table.concat(parts, ";") .. ";"
 end
@@ -231,6 +232,7 @@ function Alerts.Parse(line)
     alert.emote = fields.emote or ""
     alert.casts = fields.casts or ""
     alert.auraSound = AURA_SOUNDS[fields.dsound or ""] and fields.dsound or ""
+    alert.preset = fields.pre ~= "" and fields.pre or nil
     return alert
 end
 
@@ -300,11 +302,14 @@ function Alerts.Reminder(alert, time, phase)
     }
 end
 
+local Seed
+
 function Alerts.List()
     local list = RT.Data().alerts
     if not upgraded then
         upgraded = true
         for _, alert in ipairs(list) do Alerts.Upgrade(alert) end
+        Seed()
     end
     return list
 end
@@ -320,6 +325,7 @@ end
 function Alerts.Duplicate(alert)
     local copy = Alerts.Parse(Alerts.Line(alert))
     copy.name = alert.name .. COPY_SUFFIX
+    copy.preset = nil
     return Alerts.Add(copy)
 end
 
@@ -387,7 +393,11 @@ end
 
 function Alerts.Export(list)
     local lines = {}
-    for i = 1, #list do lines[i] = Alerts.Line(list[i]) end
+    for i = 1, #list do
+        local alert = list[i]
+        alert.preset = alert.preset or Clean(ns.CharKey()) .. "#" .. (alert.id or i)
+        lines[i] = Alerts.Line(alert)
+    end
     return table.concat(lines, "\n")
 end
 
@@ -396,9 +406,86 @@ function Alerts.Import(text)
     for line in (text .. "\n"):gmatch("(.-)\r?\n") do
         local alert = Alerts.Parse(line)
         if alert then
+            alert.preset = nil
             last = Alerts.Add(alert)
             count = count + 1
         end
     end
     return count, last
+end
+
+-- Presets: the reminder lines shipped in Data/Presets.lua, each with the key its export gave it ("pre:").
+-- raidTools.presets keeps, per key, the line last seeded, so a preset is added once, deleting it keeps it
+-- gone, a new version replaces the copy only while the player has not changed it (turning it on or off
+-- does not count), and a preset taken out of the file goes with it on the same terms.
+
+local function Shipped()
+    local list, byKey = {}, {}
+    for line in ((RT.Presets or "") .. "\n"):gmatch("(.-)\r?\n") do
+        local alert = Alerts.Parse(line)
+        if alert and alert.preset and not byKey[alert.preset] then
+            list[#list + 1] = alert
+            byKey[alert.preset] = alert
+        end
+    end
+    return list, byKey
+end
+
+local function Same(alert)
+    local on = alert.enabled
+    alert.enabled = true
+    local line = Alerts.Line(alert)
+    alert.enabled = on
+    return line
+end
+
+local function Find(list, key)
+    for i = 1, #list do
+        if list[i].preset == key then return i, list[i] end
+    end
+end
+
+function Seed()
+    local db = RT.Data()
+    local list = db.alerts
+    local shipped, byKey = Shipped()
+    for _, preset in ipairs(shipped) do
+        local key, line = preset.preset, Same(preset)
+        local seeded = db.presets[key]
+        local i, mine = Find(list, key)
+        if seeded == nil then
+            if not mine then Alerts.Add(preset) end
+            db.presets[key] = line
+        elseif seeded ~= line then
+            if mine and Same(mine) == seeded then
+                preset.id, preset.enabled = mine.id, mine.enabled
+                list[i] = preset
+            end
+            db.presets[key] = line
+        end
+    end
+    for key, seeded in pairs(db.presets) do
+        if not byKey[key] then
+            local i, mine = Find(list, key)
+            if mine and Same(mine) == seeded then table.remove(list, i) end
+            db.presets[key] = nil
+        end
+    end
+end
+
+function Alerts.HasPresets()
+    return (Shipped())[1] ~= nil
+end
+
+function Alerts.RestorePresets()
+    local list = Alerts.List()
+    local count = 0
+    for _, preset in ipairs((Shipped())) do
+        if not Find(list, preset.preset) then
+            Alerts.Add(preset)
+            RT.Data().presets[preset.preset] = Same(preset)
+            count = count + 1
+        end
+    end
+    return count
 end

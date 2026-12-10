@@ -2,6 +2,7 @@
     <!-- RaidTools.xml: Raid Tools' files, in load order. -->
     <Script file="RaidTools.lua"/>
     <Script file="Data\Raids.lua"/>
+    <Script file="Data\Presets.lua"/>
     <Script file="Alerts.lua"/>
     <Script file="View\Display.lua"/>
     <Script file="Engine.lua"/>

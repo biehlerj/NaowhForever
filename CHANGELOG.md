@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+- Raid Tools: Naowh's boss reminders can come with the addon and are added to yours. Change or delete
+  them as you like; a new version only updates the ones you left alone, and a deleted one stays gone
+  until you press Restore (/nf raid, Reminder Options, Naowh's Presets).
+
 ### Changed
 - Raid Tools: ten Hyjal Summit bosses now list the abilities they cast in real pulls, so Bandalar,
   Time-Lost Battalion and Ancient of Decay are no longer empty and the others drop journal spells the

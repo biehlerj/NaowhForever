@@ -85,6 +85,7 @@ function RT.Data()
     if type(data.raidLists) ~= "table" then data.raidLists = {} end
     if type(data.moveHidden) ~= "table" then data.moveHidden = {} end
     if type(data.probe) ~= "table" then data.probe = {} end
+    if type(data.presets) ~= "table" then data.presets = {} end
     data.shared = nil
     return data
 end

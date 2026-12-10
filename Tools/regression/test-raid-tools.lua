@@ -5,7 +5,8 @@
 -- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city.
 -- Reminders set off by a boss cast count its casts once each and fire on the ones picked, emote reminders fire
 -- on their words, and the leader's reminders sent to the raid arrive whole, only from a leader or assistant,
--- and again for a raider who asks.
+-- and again for a raider who asks. Shipped presets are added once, stay deleted once deleted, update only
+-- an unchanged copy, and leave with the file.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -14,8 +15,8 @@ local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 
 local none = function() end
 
-local function Fixture(standalone, extra)
-    local saved, account, frames = {}, {}, {}
+local function Fixture(standalone, extra, shared)
+    local saved, account, frames = {}, shared or {}, {}
     local env = setmetatable({}, { __index = _G })
     env.C_AddOns = {
         DoesAddOnExist = function(name) return standalone and name == "ForeverRaidTools" end,
@@ -391,6 +392,70 @@ do
     Check(#shown == 1 and shown[1].text == "New reminder", "an emote with the words fires at once")
     Fire("ENCOUNTER_END", 1084, "Onyxia")
     Check(Delays() == "" and not events.events.UNIT_SPELLCAST_START, "the fight's end cancels them and stops listening")
+end
+
+-- Shipped presets
+do
+    local function Seeded(presets, account)
+        local RT = Fixture(false, nil, account)
+        RT.Presets = presets
+        return RT.Alerts, RT
+    end
+    local function Mine(Alerts, key)
+        for _, alert in ipairs(Alerts.List()) do
+            if alert.preset == key then return alert end
+        end
+    end
+
+    local robin = {}
+    local Alerts = Seeded(nil, robin)
+    local made = Alerts.New()
+    made.name, made.boss, made.times = "Breath", "Onyxia", { 18, 68 }
+    Alerts.Add(made)
+    local v1 = Alerts.Export(Alerts.List())
+    local key = made.preset
+    Check(key and v1:find("pre:" .. key, 1, true), "an export gives each reminder a preset key")
+    Check(Alerts.Export(Alerts.List()) == v1, "and keeps it the next time")
+    Alerts = Seeded(v1, robin)
+    Check(#Alerts.List() == 1, "the account it came from does not get it twice")
+
+    local player = {}
+    Alerts = Seeded(v1, player)
+    Check(#Alerts.List() == 1 and Mine(Alerts, key).name == "Breath", "a player gets the preset")
+    Alerts = Seeded(v1, player)
+    Check(#Alerts.List() == 1, "only once")
+
+    Mine(Alerts, key).enabled = false
+    local v2 = v1:gsub("times:18,68", "times:20,70")
+    Alerts = Seeded(v2, player)
+    local copy = Mine(Alerts, key)
+    Check(table.concat(copy.times, ",") == "20,70", "a new version updates a copy the player left as it was")
+    Check(copy.enabled == false, "and keeps it turned off")
+
+    copy.text = "My words"
+    local v3 = v1:gsub("times:18,68", "times:30")
+    Alerts = Seeded(v3, player)
+    copy = Mine(Alerts, key)
+    Check(copy.text == "My words" and table.concat(copy.times, ",") == "20,70", "a changed copy is left alone")
+
+    Alerts.Remove(copy)
+    Alerts = Seeded(v3, player)
+    Check(Mine(Alerts, key) == nil, "a deleted preset stays deleted")
+    Check(Alerts.RestorePresets() == 1 and Mine(Alerts, key) and Alerts.RestorePresets() == 0,
+        "until it is put back, once")
+
+    local cleared
+    Alerts, cleared = Seeded("", player)
+    Check(Mine(Alerts, key) == nil and next(cleared.Data().presets) == nil, "an unchanged preset leaves with the file")
+    local kept = {}
+    Alerts = Seeded(v1, kept)
+    Mine(Alerts, key).text = "Mine now"
+    Alerts = Seeded("", kept)
+    Check(Mine(Alerts, key) ~= nil, "a changed one stays")
+
+    local _, imported = Alerts.Import(v1)
+    Check(imported.preset == nil, "an imported reminder is the player's own, not a preset")
+    Check(Alerts.Duplicate(Mine(Alerts, key)).preset == nil, "and so is a copy")
 end
 
 print(("test-raid-tools: %d checks passed"):format(checks))

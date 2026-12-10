@@ -1,4 +1,4 @@
--- SettingsPage.lua: Raid Tools' settings pages, declared as cards: speech, the four reminder looks, sharing with the raid, the marker bar, and the Raid List.
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, Naowh's presets, speech, the four reminder looks, sharing with the raid, the marker bar, and the Raid List.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -25,10 +25,17 @@ local NEEDS_LIST = "Needs Raid List"
 local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
-local ORDER = { move = 5, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, probe = 60 }
+local ORDER = { move = 5, presets = 7, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, probe = 60 }
 
 local function On() return RT.On() end
 local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
+local function HasPresets() return RT.On() and RT.Alerts.HasPresets() end
+
+local function RestorePresets()
+    local count = RT.Alerts.RestorePresets()
+    RT.Print(count == 0 and "Every preset is already in your reminders."
+        or ("%d preset reminder%s put back."):format(count, count == 1 and "" or "s"))
+end
 
 local function TextLook(prefix)
     return Look(prefix, { text = true, size = SIZE_RANGE, needs = On, why = OFF })
@@ -43,6 +50,16 @@ if not RT.STANDALONE_ON then
         rows = {
             { label = "Place the Reminders", buttonText = "Move", button = function() RT.Display.Unlock() end,
               needs = On, why = OFF },
+        },
+    })
+
+    page:Card({
+        id = "presets", name = "Naowh's Presets", order = ORDER.presets,
+        help = "Naowh's boss reminders come with the addon and are added to yours. Change or delete them freely: "
+            .. "a changed one is left as you made it when a new version comes out.",
+        rows = {
+            { label = "Put Deleted Presets Back", buttonText = "Restore", button = RestorePresets,
+              needs = HasPresets, why = "No presets yet" },
         },
     })
 
