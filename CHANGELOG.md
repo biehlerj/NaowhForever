@@ -8,6 +8,8 @@
 - Raid Tools: placing the reminders shows the screen grid, and each kind of reminder has X Offset and
   Y Offset to set its spot exactly, counted from the middle of the screen (/nf raid, Reminder Options,
   Text, Bar, Icon or Circle Reminders, Position).
+- Blessings: Hide in Combat hides the Blessing Bar while you are in combat; the Next Blessing key
+  bindings still work (/nf, Blessings, Settings, Visibility).
 
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists

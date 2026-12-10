@@ -152,6 +152,7 @@ L["Missing Color"] = true
 L["In a raid dungeon, hide the players outside its usual groups."] = true
 L["Hide the Bench"] = true
 L["Hides a class's button while the whole class is blessed, until one runs out."] = true
+L["Hides the bar while you are in combat. The Next Blessing key bindings still work."] = true
 L["Hide Blessed Classes"] = true
 L["Show the bar when you are not in a group."] = true
 L["Use When Solo"] = true

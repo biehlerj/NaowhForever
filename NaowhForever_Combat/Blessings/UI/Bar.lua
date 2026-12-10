@@ -22,6 +22,7 @@ local DOCK_GAP = 18
 local RESCAN_DELAY = 1
 local LANDING_WINDOW = 1
 local TICK = 3
+local COMBAT_DRIVER = "[combat] hide; show"
 local NOBODY = B.NOBODY
 local HiddenAuras, NoteCast = B.HiddenAuras, B.NoteCast
 local CARD = B.PAGE .. ":bar"
@@ -71,7 +72,7 @@ local AUTO_STEP = [[
 
 local placed = {}
 local bar, cells, auraButtons, auraButton, furyButton, sealButton, autoButton, secureHandler
-local dirty, ticker, unlocked, buildAfterCombat, placeDue
+local dirty, ticker, unlocked, buildAfterCombat, placeDue, driven
 local refreshQueued, landing, landingQueued, sentSymbols, nextChange, held, wasDead
 local events = CreateFrame("Frame")
 local Refresh, Apply
@@ -433,6 +434,20 @@ local function Dock()
     ns.UI.SetAnchor(bar.mover, DockAnchor())
 end
 
+-- Every show or hide goes through here: under the driver a plain Hide is undone when the next fight ends.
+local function ShowBar(shown)
+    local drive = shown and S.Get("blessHideCombat") and not unlocked
+    if drive ~= driven then
+        driven = drive
+        if drive then
+            RegisterStateDriver(bar, "visibility", COMBAT_DRIVER)
+        else
+            UnregisterStateDriver(bar, "visibility")
+        end
+    end
+    if not drive then bar:SetShown(shown) end
+end
+
 local function Wanted()
     if IsInRaid() then return true end
     if IsInGroup() then return S.Get("blessInParty") end
@@ -447,11 +462,11 @@ function Refresh()
     end
     dirty = false
     if not (On() and IsPaladin() and Wanted()) then
-        bar:Hide()
+        ShowBar(false)
         Keys.Clear()
         return
     end
-    bar:Show()
+    ShowBar(true)
     if not bar:IsVisible() then
         nextChange = nil
         return
@@ -478,7 +493,7 @@ function Refresh()
     Look.Fit(bar, x)
     Look.Backdrop(bar)
     Settle()
-    bar:SetShown(x > 0 or bar.mover:IsShown())
+    ShowBar(x > 0 or bar.mover:IsShown())
 end
 
 local function SavePosition(pos)
@@ -649,7 +664,7 @@ local function Stop()
         dirty = true
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
     elseif bar then
-        bar:Hide()
+        ShowBar(false)
         Keys.Clear()
     end
 end
@@ -705,7 +720,7 @@ local function OnUnlock()
     unlocked = true
     if bar and On() and not InCombatLockdown() then
         bar.mover:Show()
-        bar:Show()
+        ShowBar(true)
         Refresh()
     end
 end

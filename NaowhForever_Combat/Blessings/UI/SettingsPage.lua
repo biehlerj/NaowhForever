@@ -549,6 +549,8 @@ page:Card({
           help = "In a raid dungeon, hide the players outside its usual groups." },
         { key = "blessHideBlessed", label = "Hide Blessed Classes", toggle = true, needs = On, why = BLESSINGS_OFF,
           help = "Hides a class's button while the whole class is blessed, until one runs out." },
+        { key = "blessHideCombat", label = "Hide in Combat", toggle = true, needs = On, why = BLESSINGS_OFF,
+          help = "Hides the bar while you are in combat. The Next Blessing key bindings still work." },
         Group("Size"),
         { key = "blessBarSize", label = "Button Size", slider = SIZE_SLIDER, needs = On, why = BLESSINGS_OFF,
           help = "How big each button is." },

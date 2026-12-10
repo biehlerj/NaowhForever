@@ -195,6 +195,16 @@ check("so do the class buttons", recipientSource:find("Parts%.Press%(button%)") 
 check("Blessings has no hover look of its own", not (barSource .. recipientSource .. lookSource)
     :find("Look%.Hover"))
 
+-- Hide in Combat: a plain Show or Hide under the combat driver would undo it, so only ShowBar touches the bar's
+-- visibility, and it keeps the driver off in Unlock Mode.
+local _, shows = barSource:gsub("bar:Show%(%)", "")
+local _, hides = barSource:gsub("bar:Hide%(%)", "")
+local _, shownSets = barSource:gsub("bar:SetShown%(", "")
+check("only ShowBar shows or hides the bar", shows == 0 and hides == 0 and shownSets == 1)
+check("ShowBar drives [combat] hide while the bar should show, not unlocked", barSource:find(
+    'local drive = shown and S.Get("blessHideCombat") and not unlocked', 1, true)
+    and barSource:find('COMBAT_DRIVER = "[combat] hide; show"', 1, true))
+
 -- A warrior's view: the bar as a sample, still editable for its look.
 local preview = studio.new(Stage())
 check("the preview's buttons hover like the bar's", preview.aura.flatHover and preview.plus.flatHover)

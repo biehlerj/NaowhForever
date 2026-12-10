@@ -266,7 +266,12 @@ NaowhForever_Combat/Blessings/
   button cannot come back in combat: the bar keeps the buttons it had at the pull. While the cursor is over the
   bar no button comes or goes, so blessing one class never slides the next one under the cursor; the next refresh
   after it leaves catches up. Unlock Mode shows every class, so the bar is placed at its full size. A class with no
-  blessing planned has nothing to be blessed with and stays. The status colors (missing, running out, only own blessings) can be
+  blessing planned has nothing to be blessed with and stays. Hide in Combat (`blessHideCombat`, off) is
+  Nightcorey's ask. The bar's secure buttons make it protected, so addon code cannot hide it in a fight; a
+  `[combat] hide; show` visibility state driver can, as on Buff Reminders. `ShowBar` owns every show and hide: it
+  registers the driver only while the bar should show, since a plain Hide under the driver would be undone when the
+  next fight ends. Unlock Mode drops it. A class button refuses to cast while its header is not visible, so the bar
+  is no use in a fight with this on; the Next Blessing bindings are their own buttons and keep working. The status colors (missing, running out, only own blessings) can be
   picked unless Apply Theme to Status Colors is on. Button Border is black, the theme's Accent or none, and Bar
   Background lays a Shared Media texture behind the whole bar in the theme's background color at the chosen
   opacity. Show Tooltips off hides the tooltips on the bar's buttons by closing each as it opens. The Blessings
