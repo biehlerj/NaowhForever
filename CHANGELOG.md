@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.9.7
+
+### Changed
+- Raid Tools: the Hyjal Summit and The Barrow Deeps boss timers and debuff sounds are taken out
+  while they are tuned; any you edited stay (/nf raid, Raids).
+
+### Fixed
+- Raid Tools: opening a boss with a reminder group, such as Hyjal Summit's or The Barrow Deeps'
+  shipped timers, no longer shows a Lua error (/nf raid, Raids).
 
 ## 1.9.6
 
