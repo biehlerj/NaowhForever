@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 1.9.7
 
 ### Changed
