@@ -6,7 +6,8 @@
 -- Reminders set off by a boss cast count its casts once each and fire on the ones picked, emote reminders fire
 -- on their words, and the leader's reminders sent to the raid arrive whole, only from a leader or assistant,
 -- and again for a raider who asks. Shipped presets are added once, stay deleted once deleted, update only
--- an unchanged copy, and leave with the file.
+-- an unchanged copy, and leave with the file. Every shipped line reads back as itself and names its boss. A long cast
+-- reminder fires when a hostile boss or target is still casting at its length, and a blank emote on any emote.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -396,6 +397,106 @@ do
     Check(Delays() == "" and not events.events.UNIT_SPELLCAST_START, "the fight's end cancels them and stops listening")
 end
 
+-- Long casts and any emote
+do
+    local pending, shown = {}, {}
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    local now = 100
+    env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
+    env.issecretvalue = function(v) return v == "secret" end
+    env.GetTime = function() return now end
+    env.UnitCanAttack = function(_, unit) return unit ~= "focus" end
+    local sameMob = true
+    env.UnitIsUnit = function() return sameMob end
+    env.C_Timer = { NewTimer = function(delay, fn)
+        local timer = { delay = delay, fn = fn }
+        function timer:Cancel() self.cancelled = true end
+        pending[#pending + 1] = timer
+        return timer
+    end }
+    env.GetInstanceInfo = function() return "Hyjal Summit", "raid" end
+    env.UnitClass = function() return "Mage", "MAGE" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
+    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
+        GetSpecializationInfo = function() return 64 end }
+    RT.Display = { Show = function(r, duration) shown[#shown + 1] = { r = r, duration = duration } end,
+        Clear = none, Lock = none }
+
+    local long = Alerts.New()
+    long.boss, long.encounterID, long.trigger, long.castLen = "The Wild King", 3349, "long", 10
+    long.times, long.lead, long.casts = { 7, 30 }, 5, "1"
+    local copy = Alerts.Parse(Alerts.Line(long))
+    Check(copy.trigger == "long" and copy.castLen == 10, "a long cast reminder keeps its cast length through Export")
+    Alerts.Add(long)
+    local yell = Alerts.New()
+    yell.boss, yell.encounterID, yell.trigger, yell.casts, yell.times = "The Wild King", 3349, "emote", "2", { 4 }
+    Alerts.Add(yell)
+
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    local events = frames[#frames]
+    local function Fire(...) events.script(events, ...) end
+    local function Due(delay)
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled and timer.delay == delay then timer.cancelled = true; timer.fn() return true end
+        end
+    end
+    local function Waiting(delay)
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled and timer.delay == delay then return true end
+        end
+    end
+    Fire("ENCOUNTER_START", 3349, "The Wild King")
+    Check(events.events.UNIT_SPELLCAST_START and events.events.UNIT_SPELLCAST_STOP, "a fight with long cast reminders watches casts start and stop")
+    Fire("UNIT_SPELLCAST_START", "target", "secret", "secret")
+    now = 100.1
+    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
+    Fire("UNIT_SPELLCAST_STOP", "target", "secret", "secret")
+    Due(10)
+    Check(not Waiting(20), "a cast that stops before its length does not count")
+    now = 130
+    Fire("UNIT_SPELLCAST_START", "focus", "secret", "secret")
+    Check(not Waiting(10), "a friendly unit's cast is not watched")
+    Fire("UNIT_SPELLCAST_START", "target", "secret", "secret")
+    Check(Due(10), "a hostile target's cast is checked at the length")
+    Check(#shown == 1 and shown[1].duration == 2, "a reminder already due comes up at once for the time it has left")
+    Check(Waiting(20), "the rest are timed from the cast's start, whatever the spell")
+    now = 160
+    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
+    Due(10)
+    Check(Waiting(20), "a cast that is not one picked leaves the last one's reminders alone")
+    long.casts = ""
+    local before = #shown
+    now = 170
+    Fire("UNIT_SPELLCAST_START", "target", "secret", "secret")
+    now = 170.1
+    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
+    Fire("PLAYER_TARGET_CHANGED")
+    Fire("UNIT_SPELLCAST_STOP", "boss1", "secret", "secret")
+    Due(10)
+    Check(#shown == before, "a cast seen on two units ends when either stops, even after a target change")
+    now = 180
+    sameMob = false
+    Fire("UNIT_SPELLCAST_START", "boss1", "secret", "secret")
+    now = 180.1
+    Fire("UNIT_SPELLCAST_CHANNEL_START", "boss2", "secret", "secret")
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "boss2", "secret", "secret")
+    Fire("UNIT_SPELLCAST_STOP", "boss1", "secret", "secret")
+    sameMob = true
+    Due(10)
+    Due(10)
+    Check(#shown == before + 1, "another boss's cast at the same moment counts, and a channel outlasts its succeeded event")
+
+    Fire("CHAT_MSG_MONSTER_YELL", "secret", "secret")
+    Check(not Waiting(4), "the first emote is not one picked")
+    Fire("CHAT_MSG_MONSTER_YELL", "secret", "secret")
+    Check(Waiting(4), "a blank emote text fires on any emote, even a hidden one")
+    Fire("ENCOUNTER_END", 3349, "The Wild King")
+    Check(not Waiting(20) and not events.events.UNIT_SPELLCAST_STOP, "the fight's end cancels them and stops listening")
+end
+
 -- Shipped presets
 do
     local function Seeded(presets, account)
@@ -458,6 +559,34 @@ do
     local _, imported = Alerts.Import(v1)
     Check(imported.preset == nil, "an imported reminder is the player's own, not a preset")
     Check(Alerts.Duplicate(Mine(Alerts, key)).preset == nil, "and so is a copy")
+end
+
+-- The shipped presets
+do
+    local RT = Fixture(false, { "NaowhForever_RaidTools/Data/Presets.lua" })
+    local Alerts = RT.Alerts
+    local bosses = {}
+    for _, raid in ipairs(RT.Raids) do
+        for _, boss in ipairs(raid.bosses) do bosses[boss.name] = boss end
+    end
+    local keys, count = {}, 0
+    for line in (RT.Presets .. "\n"):gmatch("(.-)\r?\n") do
+        local alert = Alerts.Parse(line)
+        if alert then
+            count = count + 1
+            Check(Alerts.Line(alert) == line, "a shipped line reads back as itself: " .. alert.name)
+            Check(alert.preset and not keys[alert.preset], "each shipped line has a key of its own: " .. alert.name)
+            keys[alert.preset] = true
+            local boss = bosses[alert.boss]
+            Check(boss and boss.encounter == alert.encounterID, "a shipped line names its boss and encounter: " .. alert.name)
+            Check(alert.spellID and (#alert.times > 0) ~= (alert.auraSound ~= ""),
+                "a shipped line is a timer or a debuff sound: " .. alert.name)
+        end
+    end
+    Check(count > 0, "presets ship")
+    Check(#Alerts.List() == count, "every shipped preset is seeded")
+    local reminders = RT.Alerts.For(3337, "Bandalar", ME)
+    Check(#reminders > 0 and reminders[1].display == "Bar", "a Hyjal pull schedules the shipped bars")
 end
 
 print(("test-raid-tools: %d checks passed"):format(checks))

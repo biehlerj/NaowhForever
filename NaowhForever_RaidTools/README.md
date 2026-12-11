@@ -76,6 +76,19 @@ NaowhForever_RaidTools/
   slot. A boss with journal art (Onyxia) uses that instead.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
   Import.
+- Hyjal Summit's presets are fitted from logged kills on Warcraft Logs Forever: a boss's casts lined up
+  across kills, kept for as long as every kill casts them within a few seconds of each other. Bosses
+  that repeat a fixed cycle (Bandalar, Priestess of the Eclipse, Tracker Stillwind, Council of Thorns)
+  are timed through the fight from the pull; bosses whose phases follow their health keep only their
+  opening casts, since the game gives no phase change to time from and boss cast IDs are hidden.
+- A long cast reminder needs no spell ID: a cast that a hostile boss unit, target or focus is still
+  casting after the reminder's length is that ability, picked by a length no other cast of that boss
+  reaches (the Wild King's 15 second Wild Form, Nythus's 5 second Unstable Dream). Its start and stop
+  events still arrive while the spell is hidden. One boss seen on two units (target and boss1) starting
+  a cast within 0.3 seconds counts once; the cast ends when either unit stops it or your target or focus
+  moves off it, and a new long cast drops what is still waiting from the last one. A blank emote text matches
+  any boss emote or yell, so an emote reminder still fires when the words are hidden; which one is
+  picked by its count.
 - Presets ship as Export all lines in `Data/Presets.lua`. Export gives each reminder a key (`pre:`, its
   maker's character and its ID) that it keeps, and `raidTools.presets` keeps the line last seeded per key.
   So a preset is added once, deleting it keeps it gone (Settings, Naowh's Presets, Restore puts it back),

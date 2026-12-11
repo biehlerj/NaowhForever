@@ -13,7 +13,7 @@ ns.RaidTools.Raids = {
         { name = "Ancient of Decay", npc = 250076, model = nil, portrait = "AncientOfDecay", encounter = 3344, abilities = { 1258572, 1258747, 1258974 } },
         { name = "Gharalis the Abyssal", npc = 250075, model = nil, portrait = "GharalisTheAbyssal", encounter = 3345, abilities = { 1263726, 1263086, 1298627, 1263129 } },
         { name = "Kathris the Haunted", npc = 250077, model = nil, portrait = "KathrisTheHaunted", encounter = 3346, abilities = { 1269404, 1269546, 1269872, 1270498 } },
-        { name = "Council of Thorns", npc = 250082, model = nil, portrait = "CouncilOfThorns", encounter = 3347, abilities = {} },
+        { name = "Council of Thorns", npc = 250082, model = nil, portrait = "CouncilOfThorns", encounter = 3347, abilities = { 1289129, 1289133, 1280634, 1289145, 1289136, 1289137, 1289128 } },
         { name = "Nythus the Dreambound", npc = 250078, model = nil, portrait = "NythusTheDreambound", encounter = 3348, abilities = { 1270643, 1270648, 1319611 } },
         { name = "The Wild King", npc = 250079, model = nil, portrait = "TheWildKing", encounter = 3349, abilities = { 1269047, 1269150, 1269532, 1269585, 1269603, 1294510, 1298874 } },
     } },

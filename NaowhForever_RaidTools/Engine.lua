@@ -1,4 +1,4 @@
--- Engine.lua: schedules a boss's reminders from the encounter start, later phases from BigWigs' stage changes when it is loaded, and reminders set off by the boss's casts and emotes; cancels them when the fight ends, and plays them through as a test pull.
+-- Engine.lua: schedules a boss's reminders from the encounter start, later phases from BigWigs' stage changes when it is loaded, and reminders set off by the boss's casts, long casts and emotes; cancels them when the fight ends, and plays them through as a test pull.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -12,12 +12,19 @@ local BOSS_UNIT = "^boss%d$"
 local CAST_EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_SUCCEEDED" }
 local EMOTE_EVENTS = { "CHAT_MSG_RAID_BOSS_EMOTE", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE" }
 local CAST_START = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_CHANNEL_START = true }
+local END_EVENTS = { "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_CHANNEL_STOP" }
+local CAST_END = { UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_CHANNEL_STOP = true }
+local UNIT_CHANGED = { PLAYER_TARGET_CHANGED = "target", PLAYER_FOCUS_CHANGED = "focus" }
+local LONG_UNITS = { target = true, focus = true }
+local SAME_CAST = 0.3
 
 local timers, stageTimers = {}, {}
 local testing = false
 local fight, fightID, stage
-local casts, emotes
+local casts, emotes, longs
 local castCount, castSeen, startSeen = {}, {}, {}
+local emoteCount, longCount, open, fired = 0, {}, {}, {}
+local lastCast
 local events
 
 local Engine = {}
@@ -69,26 +76,43 @@ local function Schedule(reminders, phase, list, start)
 end
 
 local function Watch(on)
+    local long = on and longs and next(longs) ~= nil
     for _, event in ipairs(CAST_EVENTS) do
-        if on and casts and next(casts) then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+        if long or on and casts and next(casts) then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+    end
+    for _, event in ipairs(END_EVENTS) do
+        if long then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+    end
+    for event in pairs(UNIT_CHANGED) do
+        if long then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
     for _, event in ipairs(EMOTE_EVENTS) do
         if on and emotes and #emotes > 0 then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
 end
 
-local function Fire(alert)
+local function Fire(alert, elapsed, list)
     local times = RT.Alerts.TimesFor(alert, alert.phases[1])
     if #times == 0 then times = { 0 } end
     for _, time in ipairs(times) do
         local reminder = RT.Alerts.Reminder(alert, time)
-        local duration = math.max(MIN_SHOW, reminder.dur)
-        if time <= 0 then
+        local delay = time - (elapsed or 0)
+        local duration = math.max(MIN_SHOW, reminder.dur + math.min(delay, 0))
+        if delay <= 0 then
             RT.Display.Show(reminder, duration)
         else
-            timers[#timers + 1] = C_Timer.NewTimer(time, function() RT.Display.Show(reminder, duration) end)
+            list = list or timers
+            list[#list + 1] = C_Timer.NewTimer(delay, function() RT.Display.Show(reminder, duration) end)
         end
     end
+end
+
+-- A long cast restarts its reminders: what is still waiting from the last one is dropped.
+local function FireLong(alert, elapsed)
+    local list = fired[alert]
+    if list then Cancel(list) else list = {} end
+    fired[alert] = list
+    Fire(alert, elapsed, list)
 end
 
 local function Counted(event, spellID, castGUID)
@@ -114,20 +138,55 @@ local function OnCast(event, unit, castGUID, spellID)
 end
 
 local function OnEmote(text)
-    if issecretvalue(text) then return end
-    text = text:lower()
+    local hidden = issecretvalue(text)
+    if not hidden then text = text:lower() end
+    emoteCount = emoteCount + 1
     for _, alert in ipairs(emotes) do
-        if text:find(alert.emote:lower(), 1, true) then Fire(alert) end
+        if alert.emote:find("%S") then
+            if not hidden and text:find(alert.emote:lower(), 1, true) then Fire(alert) end
+        elseif RT.Alerts.CastMatches(alert.casts, emoteCount) then
+            Fire(alert)
+        end
+    end
+end
+
+local function OnLongStart(unit)
+    if issecretvalue(unit) or not (LONG_UNITS[unit] or unit:match(BOSS_UNIT)) or not UnitCanAttack("player", unit) then
+        return
+    end
+    local now = GetTime()
+    if lastCast and now - lastCast.start < SAME_CAST and lastCast.unit ~= unit and UnitIsUnit(unit, lastCast.unit) then
+        open[unit] = lastCast
+        return
+    end
+    local cast = { unit = unit, start = now }
+    lastCast, open[unit] = cast, cast
+    for len, list in pairs(longs) do
+        timers[#timers + 1] = C_Timer.NewTimer(len, function()
+            local casting = false
+            for _, c in pairs(open) do casting = casting or c == cast end
+            if not casting then return end
+            local n = (longCount[len] or 0) + 1
+            longCount[len] = n
+            for _, alert in ipairs(list) do
+                if RT.Alerts.CastMatches(alert.casts, n) then FireLong(alert, len) end
+            end
+        end)
     end
 end
 
 function Engine.Stop()
     Cancel(timers)
     Cancel(stageTimers)
-    fight, casts, emotes = nil, nil, nil
+    for _, list in pairs(fired) do Cancel(list) end
+    fight, casts, emotes, longs, lastCast = nil, nil, nil, nil, nil
+    emoteCount = 0
     wipe(castCount)
     wipe(castSeen)
     wipe(startSeen)
+    wipe(longCount)
+    wipe(open)
+    wipe(fired)
     if events then Watch(false) end
     local wasTesting = testing
     testing = false
@@ -171,7 +230,7 @@ local function OnEvent(_, event, ...)
         if RT.InRaidInstance() then
             local me = Engine.Me()
             fight, fightID, stage = RT.Alerts.For(encounterID, encounterName, me), encounterID, 1
-            casts, emotes = RT.Alerts.Watches(encounterID, encounterName, me)
+            casts, emotes, longs = RT.Alerts.Watches(encounterID, encounterName, me)
             Schedule(fight, 1, timers, 0)
             Watch(true)
         end
@@ -179,6 +238,17 @@ local function OnEvent(_, event, ...)
         Engine.Stop()
     elseif CAST_START[event] or event == "UNIT_SPELLCAST_SUCCEEDED" then
         if casts then OnCast(event, ...) end
+        if CAST_START[event] and longs and next(longs) then OnLongStart((...)) end
+    elseif CAST_END[event] then
+        local unit = ...
+        if not issecretvalue(unit) and open[unit] then
+            local cast = open[unit]
+            for u, c in pairs(open) do
+                if c == cast then open[u] = nil end
+            end
+        end
+    elseif UNIT_CHANGED[event] then
+        open[UNIT_CHANGED[event]] = nil
     elseif emotes then
         OnEmote((...))
     end

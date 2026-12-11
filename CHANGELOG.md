@@ -10,6 +10,16 @@
   Text, Bar, Icon or Circle Reminders, Position).
 - Blessings: Hide in Combat hides the Blessing Bar while you are in combat; the Next Blessing key
   bindings still work (/nf, Blessings, Settings, Visibility).
+- Raid Tools: Hyjal Summit ships boss timers for every boss with steady timings in logged kills: whole
+  fights for Bandalar, Priestess of the Eclipse, Tracker Stillwind (with its Berserk) and Council of
+  Thorns, each other boss's opening casts, and the Wild King's last phase and Nythus's Unstable Dream
+  timed from their long casts, as bars with tank hits shown only to tanks. Debuff sounds
+  say Move Out when Lunar Mark, Umbral Mark, Reeking Miasma, Fixate or Assimilation lands on you, and
+  tell tanks to use a defensive on Dire Laceration. Both are groups you can turn off (/nf raid, Raids,
+  Hyjal Summit).
+- Raid Tools: a reminder can fire on a Boss Long Cast, any boss cast still going after the seconds you
+  set, and an emote reminder with no text fires on any boss emote or yell, even when the game hides
+  the words (/nf raid, Raids, a reminder, Trigger).
 
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists

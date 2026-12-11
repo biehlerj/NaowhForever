@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 local RT = ns.RaidTools
 
 local TYPES = { text = "Text", bar = "Bar", icon = "Icon", circle = "Circle" }
-local TRIGGERS = { pull = true, cast = true, emote = true }
+local TRIGGERS = { pull = true, cast = true, emote = true, long = true }
 local AURA_SOUNDS = { applied = true, removed = true }
 local TAUNTS = { 355, 6795, 31789, 62124 }
 local ALERT_TAG = "alert"
@@ -101,7 +101,7 @@ function Alerts.New()
         phases = { 1 }, times = {}, ownTimes = false, phaseTimes = {},
         tts = true, say = "", ttsTimer = 5, countdown = 0, sound = "",
         roles = {}, classes = {}, specs = {}, names = "",
-        trigger = "pull", castID = 0, emote = "", casts = "", auraSound = "",
+        trigger = "pull", castID = 0, emote = "", casts = "", castLen = 0, auraSound = "",
     }
 end
 
@@ -181,6 +181,7 @@ function Alerts.Line(alert)
         "castid:" .. alert.castID,
         "emote:" .. Clean(alert.emote),
         "casts:" .. Clean(alert.casts),
+        "castlen:" .. alert.castLen,
         "dsound:" .. alert.auraSound,
         "pre:" .. Clean(alert.preset or ""),
     }
@@ -231,6 +232,7 @@ function Alerts.Parse(line)
     alert.castID = tonumber(fields.castid) or 0
     alert.emote = fields.emote or ""
     alert.casts = fields.casts or ""
+    alert.castLen = tonumber(fields.castlen) or 0
     alert.auraSound = AURA_SOUNDS[fields.dsound or ""] and fields.dsound or ""
     alert.preset = fields.pre ~= "" and fields.pre or nil
     return alert
@@ -360,7 +362,7 @@ function Alerts.For(encounterID, name, me)
 end
 
 function Alerts.Watches(encounterID, name, me)
-    local casts, emotes = {}, {}
+    local casts, emotes, longs = {}, {}, {}
     local list = Alerts.List()
     for i = 1, #list do
         local alert = list[i]
@@ -368,12 +370,15 @@ function Alerts.Watches(encounterID, name, me)
             if alert.trigger == "cast" and alert.castID > 0 then
                 casts[alert.castID] = casts[alert.castID] or {}
                 table.insert(casts[alert.castID], alert)
-            elseif alert.trigger == "emote" and alert.emote:find("%S") then
+            elseif alert.trigger == "emote" then
                 emotes[#emotes + 1] = alert
+            elseif alert.trigger == "long" and alert.castLen > 0 then
+                longs[alert.castLen] = longs[alert.castLen] or {}
+                table.insert(longs[alert.castLen], alert)
             end
         end
     end
-    return casts, emotes
+    return casts, emotes, longs
 end
 
 function Alerts.CastMatches(rule, n)

@@ -23,7 +23,7 @@ local AURA_SOUND_WIDTH = 240
 
 local TABS = { "Basics", "Trigger", "Display", "Sound", "Load" }
 local TYPES = { "Text", "Bar", "Icon", "Circle" }
-local TRIGGERS = { { "pull", "Pull" }, { "emote", "Boss Emote or Yell" } }
+local TRIGGERS = { { "pull", "Pull" }, { "emote", "Boss Emote or Yell" }, { "long", "Boss Long Cast" } }
 local AURA_SOUND = { [""] = "Off", applied = "When it lands on me", removed = "When it fades from me" }
 local AURA_SOUND_ORDER = { "", "applied", "removed" }
 local ROLES = { { "tank", "Tank" }, { "healer", "Healer" }, { "dps", "DPS" }, { "melee", "Melee" }, { "ranged", "Ranged" } }
@@ -39,8 +39,10 @@ local TEXT_SUB = "%s  -  %s"
 local TEXT_BOSS_ID = "Boss %s"
 local TEXT_NO_BOSS = "No boss yet"
 local TEXT_TIMES = "TRIGGER TIMES: SECONDS FROM ITS PHASE OR TRIGGER"
-local TEXT_TRIGGER_HELP = "An emote reminder comes up its trigger times after the emote, or at once with none, "
-    .. "and stays for Show This Early. Which emotes: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
+local TEXT_TRIGGER_HELP = "An emote or long cast reminder comes up its trigger times after the emote or the cast's start, "
+    .. "or at once with none, and stays for Show This Early. Blank text: any boss emote or yell, even a hidden one. "
+    .. "A long cast: a boss or your target still casting after Cast At Least, whatever the spell. "
+    .. "Which ones: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
 local TEXT_AURA_SOUND_HELP = "Plays the sound above when the Display tab's spell is on you, in raids, "
     .. "even when the game hides your auras."
 local TEXT_PHASES_HELP = "Phase 1 starts at the pull. Later phases start when BigWigs moves the boss to that stage, so they need BigWigs."
@@ -252,10 +254,11 @@ function build.Trigger(parent)
     refresh[#refresh + 1] = function(alert)
         for key, tile in pairs(tiles) do W.Choose(tile, key == alert.trigger) end
     end
-    TextCell(parent, 0, 1, 1, "WHICH EMOTES",
+    TextCell(parent, 0, 1, 1, "WHICH ONES",
         function(alert) return alert.casts end,
         function(alert, value) alert.casts = value end)
-    TextCell(parent, 1, 1, 3, "EMOTE OR YELL TEXT",
+    NumberCell(parent, 1, 1, "CAST AT LEAST (S)", "castLen", 0)
+    TextCell(parent, 2, 1, 2, "EMOTE OR YELL TEXT",
         function(alert) return alert.emote end,
         function(alert, value) alert.emote = value end)
     Help(parent, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_TRIGGER_HELP)
