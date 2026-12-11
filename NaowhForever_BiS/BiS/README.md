@@ -1,8 +1,8 @@
 # BiS List
 
 Your best-in-slot picks for every gear slot, ranked: your BiS (an orange star), your second
-pick (a silver one), then the rest. Picks come from what most level-60 pre-raid lists agree on for
-your spec, then MythicSim's simmed level-60 gear for it (its pre-raid BiS, and its best trinkets in
+pick (a silver one), then the rest. Picks come from what Wowhead's Forever BiS guide for your spec
+ranks BiS, then what most level-60 pre-raid lists agree on for it, then MythicSim's simmed level-60 gear for it (its pre-raid BiS, and its best trinkets in
 sim order), then wowsrc.com's ranking for it, then ForeverChanges' picks for it that wowsrc does not
 rank, then every other item those pre-raid lists name, from every dungeon drop, every piece of
 crafted gear, every class quest reward and every rare or epic world drop your class can use, or from Alt+Shift-clicking any item. The list has its
