@@ -90,6 +90,12 @@ NaowhForever_RaidTools/
   that repeat a fixed cycle (Bandalar, Priestess of the Eclipse, Tracker Stillwind, Council of Thorns)
   are timed through the fight from the pull; bosses whose phases follow their health keep only their
   opening casts, since the game gives no phase change to time from and boss cast IDs are hidden.
+- The Barrow Deeps' presets are fitted the same way, from eight kills of each boss logged by then, all on
+  difficulty 3, the only one in the logs. Well of Sorrow (with its Berserk at 241 seconds), Amethrax and
+  Khalith the Dreadspinner are timed through the fight; Elder Tangleclaw and Chillhowl keep their opening
+  casts. Chillhowl's Frigid Squall repeats every 51 seconds but starts up to 12 seconds apart between
+  kills, and is instant, so nothing times it. Ravus and Darlissa, Del'lynar Songwood and Sonya Darkhallow
+  had no logged kills yet.
 - A long cast reminder needs no spell ID: a cast that a hostile boss unit, target or focus is still
   casting after the reminder's length is that ability, picked by a length no other cast of that boss
   reaches (the Wild King's 15 second Wild Form, Nythus's 5 second Unstable Dream). Its start and stop
