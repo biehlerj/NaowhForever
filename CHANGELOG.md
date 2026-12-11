@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 1.9.6
 
 ### Added
