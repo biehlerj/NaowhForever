@@ -11,11 +11,11 @@ ns.Journal.AddDungeon("BarrowDeeps", {
     entrance = { map = 2482, x = 70.1, y = 62.0 },
     wings = {
         { bosses = {
-            { npc = 259867, name = "Deepscar Matriarch", model = 141938, encounters = { 3491 }, loot = { 278615, 278666, 278616, 278611, 278656, 278657, 278555, 278607, 279493, 18204 }, chance = { 16, 16, 12, 10, 10, 10, 8, 6, 4, 2 } },
-            { npc = 259904, name = "Elder Tangleclaw", model = 145087, encounters = { 3486 }, loot = { 278668, 278669, 278963, 278958, 278961, 278962, 278947, 278960, 279497 }, chance = { 17, 17, 17, 11, 11, 11, 6, 6, 6 } },
-            { npc = 259902, name = "Khalith the Dreadspinner", model = 144154, encounters = { 3489 }, loot = { 278664, 278934, 278659, 278938, 278939, 278660, 278935, 278942, 279496 }, chance = { 19, 19, 12, 12, 12, 6, 6, 6, 6 } },
-            { npc = 259866, name = "Well of Sorrow", model = 144287, encounters = { 3483 }, loot = { 278661, 278931, 278933 } },
-            { npc = 259907, name = "Amethrax", model = 144670, encounters = { 3484 }, loot = { 278614, 278658, 278662, 278918, 278919, 278921 } },
+            { npc = 259867, name = "Chillhowl", model = 141938, encounters = { 3491 }, loot = { 278666, 278555, 278616, 278611, 278657, 278615, 278656, 18204, 278607, 279493 }, chance = { 15, 13, 13, 12, 11, 10, 10, 5, 4, 2 } },
+            { npc = 259904, name = "Elder Tangleclaw", model = 145087, encounters = { 3486 }, loot = { 278669, 278668, 278961, 278963, 278947, 278958, 278960, 278962, 278959, 279497 }, chance = { 17, 16, 13, 13, 9, 9, 8, 8, 5, 3 } },
+            { npc = 259902, name = "Khalith the Dreadspinner", model = 144154, encounters = { 3489 }, loot = { 278660, 278939, 278942, 278664, 278934, 278936, 278659, 278938, 278935, 279496 }, chance = { 14, 14, 14, 11, 11, 9, 8, 8, 6, 3 } },
+            { npc = 259866, name = "Well of Sorrow", model = 144287, encounters = { 3483 }, loot = { 278933, 278928, 278661, 278927, 278930, 278931, 278929, 278932, 278667, 279495 }, chance = { 16, 14, 12, 11, 11, 11, 9, 7, 4, 2 } },
+            { npc = 259907, name = "Amethrax", model = 144670, encounters = { 3484 }, loot = { 278614, 278662, 278663, 278918, 278919, 278658, 278914, 278920, 278921 }, chance = { 16, 16, 13, 12, 10, 8, 8, 7, 7 } },
             { npc = 259911, name = "Del'lynar Songwood", model = 142070, encounters = { 3487 } },
             { npc = 259905, name = "Ravus and Darlissa", model = 105317, encounters = { 3485 } },
             { npc = 259912, name = "Sonya Darkhallow", model = 142071, encounters = { 3490 } },
