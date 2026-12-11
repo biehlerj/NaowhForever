@@ -180,7 +180,7 @@ local tips = {}
 local prompts, whispers, printed = {}, {}, {}
 local tabBar
 local zoneRows = 0
-local ns = { GamepadStandDown = function() return false end,
+local ns = { GamepadStandDown = function() return false end, GamepadWhy = NOTHING,
     QoLSettings = S,
     Apply = NOTHING,
     THEME = { muted = {}, accent = { r = 1, g = 1, b = 1 }, line = { r = 0, g = 0, b = 0 } },
@@ -605,6 +605,21 @@ Case("chat lockdown: our list goes, the game's list comes back, and returns afte
     lockdown = false
     Game()
     assert(Shown() == "1 4 5 6", "got " .. Shown())
+end)
+
+Case("EllesmereUI's Group Finder list on: ours stands aside and says why, and is back after it goes off", function()
+    local theirs = { on = true }
+    function theirs.Enabled() return theirs.on end
+    env.EllesmereUI = { _ModuleNS = { EllesmereUIGroupFinder = theirs } }
+    boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
+    assert(blizzAlpha.box == 1 and blizzAlpha.bar == 1 and blizzAlpha.invite == 1)
+    assert(not ns.FinderRolesSelected() and next(events.events) == nil)
+    assert(card.switchWhy() == "EllesmereUI's Group Finder list is in use: switch it off there to use this one")
+    theirs.on = false
+    boot.scripts.OnEvent(boot, "PLAYER_LOGIN")
+    assert(blizzAlpha.box == 0 and blizzAlpha.invite == 0 and ns.FinderRolesSelected())
+    assert(events.events.LFG_LIST_SEARCH_RESULT_UPDATED and card.switchWhy() == nil)
+    env.EllesmereUI = nil
 end)
 
 Case("switched off: our list goes, the game's list is as it was, events dropped", function()

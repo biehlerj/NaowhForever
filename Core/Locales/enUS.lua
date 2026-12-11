@@ -2636,6 +2636,7 @@ L["EllesmereUI Creator"] = true
 L["EllesmereUI's %s is back on. Reload now to switch?"] = true
 L["EllesmereUI's %s is off, so Naowh's can take over. Reload now to switch?"] = true
 L["EllesmereUI's %s is on. Naowh's is recommended, as it comes with more features. Use Naowh's instead?"] = true
+L["EllesmereUI's Group Finder list is in use: switch it off there to use this one"] = true
 L["EllesmereUI's inspect window is in use: switch this off and on for this one"] = true
 L["EllesmereUI's panel is in use: switch this off and on for this one"] = true
 L["Elsewhere"] = true

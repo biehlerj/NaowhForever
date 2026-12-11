@@ -25,7 +25,9 @@ local TEXT_WHISPER = ns.L("Whisper")
 local TEXT_WHISPER_TO = ns.L("Whisper %s")
 local TEXT_SEND = ns.L("Send")
 local TEXT_WHISPER_LOCKED = ns.L("Group Finder Roles: whispers cannot be sent right now.")
+local TEXT_THEIRS_IN_USE = ns.L("EllesmereUI's Group Finder list is in use: switch it off there to use this one")
 local WHISPER_MAX = 255
+local ELLESMERE_FINDER = "EllesmereUIGroupFinder"
 local CLASS_ICON_SIZE = 18
 local CLASS_PAD = 6
 local CLASS_DROP = 4
@@ -78,8 +80,18 @@ local selectedID
 local chatLocked = false
 local events = CreateFrame("Frame")
 
+local function EllesmereFinder()
+    local modules = EllesmereUI and EllesmereUI._ModuleNS
+    return modules and modules[ELLESMERE_FINDER]
+end
+
+local function EllesmereListOn()
+    local theirs = EllesmereFinder()
+    return theirs ~= nil and theirs.Enabled()
+end
+
 local function On()
-    return S.Get("enabled") and S.Get("finderRoles") and not ns.GamepadStandDown()
+    return S.Get("enabled") and S.Get("finderRoles") and not ns.GamepadStandDown() and not EllesmereListOn()
 end
 
 local function Active()
@@ -956,7 +968,12 @@ local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", Apply)
 
+local function SwitchWhy()
+    if EllesmereListOn() then return TEXT_THEIRS_IN_USE end
+    return ns.GamepadWhy()
+end
+
 ns.Shared.Settings.Page("QoL/Questing & Group", S):Card({
-    id = "finderRoles", name = "Group Finder Roles", order = 45, switch = "finderRoles", switchWhy = ns.GamepadWhy,
+    id = "finderRoles", name = "Group Finder Roles", order = 45, switch = "finderRoles", switchWhy = SwitchWhy,
     help = "Groups and Players tabs on the Group Finder, with role and class buttons to show only who you want.",
 })

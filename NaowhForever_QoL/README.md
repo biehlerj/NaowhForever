@@ -999,6 +999,13 @@ NaowhForever_QoL/
   with no selection while our list shows. The list ends `LIST_LIFT` (6) above the game's list bottom,
   which sits 4 into the buttons below it. Your own listing takes no clicks there (delist it from the
   Listing tab).
+- EllesmereUI's Group Finder lays its own list and its own Send Message and Group Invite over the
+  game's too, each acting only on its own pick. With both on, a row picked in one list met the other's
+  buttons, and neither Send Message nor Group Invite did anything. So while its list is on (its
+  module's `Enabled()`), Group Finder Roles stands aside as if switched off, with the reason on its
+  card. Its switch only changes with a reload, so it is read at login and on our own settings
+  changes. When its results go secret it shows the game's list for a while; ours stays aside then
+  too.
 - The Group Finder module reads our list through `ns.FinderRolesSelected` (shown, picked ID),
   `ns.FinderRolesEachRow`, and post-hooks on `ns.FinderRolesChanged`, `ns.FinderRolesRowDrawn` and
   `ns.FinderRolesMenu` (the listing a right-click menu was opened for, or our Group Invite invited)
