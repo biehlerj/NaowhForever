@@ -168,6 +168,7 @@ local CATEGORIES = {
       pages = {
           { name = "Marker Bar", cards = { "Raid Tools/Marker Bar" } },
           { name = "Raid List", cards = { "Raid Tools/Raid List" } },
+          { name = "Boss Debuffs", cards = { "Raid Tools/Boss Debuffs" } },
       } },
     { name = "Raid Cooldowns", band = "RAIDING", navIcon = "heart",
       subtitle = "The group's cooldowns, Power Infusion and Innervate requests, AOE taunts and the kick rotation.",

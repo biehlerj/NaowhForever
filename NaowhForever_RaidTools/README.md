@@ -4,7 +4,7 @@ Boss reminders shown as text, bars, icons or circles at the times you set from t
 with a sound; a marker bar with Ready Check and Pull Timer; and the Raid List, a shopping list of
 raid consumables; and the raid cooldowns: the group's cooldowns, Power Infusion and Innervate requests,
 AOE taunt alerts and the kick rotation. Its pages sit in their own RAIDING band: Reminders (a page per
-raid, All Reminders and the reminder looks), Raid Tools (the Marker Bar and the Raid List) and Raid
+raid, All Reminders and the reminder looks), Raid Tools (the Marker Bar, the Raid List and Boss Debuffs) and Raid
 Cooldowns. Its switches and their defaults come from `ns.FEATURES.raidTools` and, for the raid
 cooldowns, `raidCooldowns`, `raidPowerInfusion`, `raidInnervate`, `raidTaunts` and `raidInterrupts`.
 
@@ -28,6 +28,8 @@ NaowhForever_RaidTools/
                                Size and Move with its Edit panels (RT.Display)
     PowerBar.lua               the Encounter Power Bar: a boss fight's extra power bar for you, in raids
                                (RT.PowerBar)
+    BossDebuffs.lua            Boss Debuffs on Me and Tank Debuffs: the boss debuffs on you, and for a tank on
+                               each tank, drawn by the game's aura containers in raids (RT.BossDebuffs)
   Engine.lua                   schedules a boss's reminders from the encounter start and from its casts and
                                emotes; Test pull (RT.Engine)
   Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
@@ -129,6 +131,15 @@ NaowhForever_RaidTools/
 - The Raid Role Check runs on `PLAYER_ENTERING_WORLD`: arriving in a raid instance from outside one is a
   zone-in, and a reload inside one is not. It skips players not in a group, and a role of `NONE`
   also shows as a text reminder for 8 seconds with the raid warning sound.
+- The boss debuff icons are the game's `AuraContainer`, one per unit, with a `HARMFUL` group filtered by
+  `isBossAura`: the game picks and draws the debuffs, so they keep working while aura data is secret and
+  the addon reads no aura. Which debuffs show is the game's boss-aura flag on the spell, not a list of ours.
+- Their units and layout are set only out of combat and while auras are not secret, since the aura buttons
+  refuse addon access then; a change waits for `PLAYER_REGEN_ENABLED` or `ADDON_RESTRICTION_STATE_CHANGED`.
+  The tank row loads for the tank role or the Main Tank assignment, and shows up to two other tanks, the
+  first raid members with either. Size and Move shows sample icons, since the containers draw only real
+  debuffs. A pull that ends it while that wait is on hides only the samples and the names of rows with no
+  unit; the containers already set keep drawing, and the layout is put right when the wait ends.
 - The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
   first list is a preset for its class and role. Opened at a day and time, it opens once per day,
   checked every 30 seconds only while that option is picked.

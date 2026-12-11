@@ -25,6 +25,9 @@
   Power Bar).
 - Raid Tools: the Raid Role Check says your raid role as you enter a raid, and warns you on screen when
   you have none, so you can set it before the pull (/nf raid, Reminder Options, Raid Role Check).
+- Raid Tools: Boss Debuffs on Me shows icons for the boss debuffs on you in raids, and Tank Debuffs shows
+  a tank the boss debuffs on themselves and the other tanks side by side, to see when to swap; both are
+  off until turned on and placed with Size and Move (/nf raid, Raid Tools, Boss Debuffs).
 
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists

@@ -65,6 +65,7 @@ local SAMPLE = {
 
 local root
 local anchors, pools, active = {}, {}, {}
+local pages = {}
 local glows = {}
 local unlocked = false
 local previewTimer, editPanel
@@ -623,8 +624,9 @@ function Display.Edit(kind)
     editPanel.kind = kind
     editPanel.title:SetText(MOVER_LABEL[kind])
     local holder = editPanel.view
-    local only = { all = {}, cards = { [RT.PAGE .. ":" .. PREFIX[kind]] = true } }
-    holder:SetHeight(Settings.Render(holder, RT.PAGE, function(h) holder:SetHeight(h + UI.CONTENT_PAD) end, only))
+    local page = pages[kind] or RT.PAGE
+    local only = { all = {}, cards = { [page .. ":" .. PREFIX[kind]] = true } }
+    holder:SetHeight(Settings.Render(holder, page, function(h) holder:SetHeight(h + UI.CONTENT_PAD) end, only))
     editPanel:SetHeight(EDIT_HEIGHT)
     editPanel:ClearAllPoints()
     editPanel:SetPoint("TOPLEFT", anchors[kind].handle, "TOPRIGHT", EDIT_WIDTH + EDIT_GAP + EDIT_PANEL_GAP, 0)
@@ -633,6 +635,15 @@ end
 
 function Display.IsUnlocked()
     return unlocked
+end
+
+function Display.AddMover(kind, prefix, label, anchor, page)
+    PREFIX[kind], MOVER_LABEL[kind], pages[kind], anchors[kind] = prefix, label, page, anchor
+    anchor:SetMovable(true)
+    anchor:SetClampedToScreen(true)
+    anchor.handle = Handle(anchor, kind)
+    anchor.handle:SetWidth(HANDLE_MIN_WIDTH)
+    anchor.handle:SetPoint("BOTTOM", anchor, "TOP")
 end
 
 function Display.Unlock()

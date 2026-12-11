@@ -7,7 +7,9 @@ local W = RT.UI
 local Display = RT.Display
 
 local KINDS = { { kind = "Text", label = "Text" }, { kind = "Bar", label = "Bars" }, { kind = "Icon", label = "Icons" },
-    { kind = "Circle", label = "Circles" }, { kind = "Power", label = "Power Bar" } }
+    { kind = "Circle", label = "Circles" }, { kind = "Power", label = "Power Bar", switch = "powerBar" },
+    { kind = "BossDebuffs", label = ns.L("Boss Debuffs"), switch = "bossDebuffs" },
+    { kind = "TankDebuffs", label = ns.L("Tank Debuffs"), switch = "tankDebuffs" } }
 local TOP, PAD = 24, 12
 local BAR_STRATA = "DIALOG"
 local TEXT_TITLE, TEXT_SHOW, TEXT_EXIT = "Size and Move", "Show", "Save and Exit"
@@ -17,7 +19,19 @@ local toggles = {}
 
 local function Fit()
     local width = PAD * 6 + title:GetStringWidth() + show:GetStringWidth() + exit:GetWidth()
-    for _, b in ipairs(toggles) do width = width + W.GAP + b:GetWidth() end
+    local last = show
+    for _, b in ipairs(toggles) do
+        local on = not b.switch or RT.Settings.Get(b.switch) == true
+        b:SetShown(on)
+        if on then
+            b:ClearAllPoints()
+            b:SetPoint("LEFT", last, "RIGHT", last == show and PAD or W.GAP, 0)
+            width = width + W.GAP + b:GetWidth()
+            last = b
+        end
+    end
+    exit:ClearAllPoints()
+    exit:SetPoint("LEFT", last, "RIGHT", PAD * 2, 0)
     bar:SetWidth(width)
 end
 
@@ -35,18 +49,14 @@ local function Build()
     show = W.Label(bar, W.SMALL_SIZE, T.muted)
     show:SetPoint("LEFT", title, "RIGHT", PAD * 2, 0)
     show:SetText(TEXT_SHOW)
-    local last = show
     for i, entry in ipairs(KINDS) do
         local b = W.Button(bar, entry.label, false, function()
             Display.ShowKind(entry.kind, not Display.KindShown(entry.kind))
         end)
-        b.kind = entry.kind
-        b:SetPoint("LEFT", last, "RIGHT", i == 1 and PAD or W.GAP, 0)
+        b.kind, b.switch = entry.kind, entry.switch
         toggles[i] = b
-        last = b
     end
     exit = W.Button(bar, TEXT_EXIT, true, function() Display.Lock() end)
-    exit:SetPoint("LEFT", last, "RIGHT", PAD * 2, 0)
 end
 
 local function OnUnlocked(on)

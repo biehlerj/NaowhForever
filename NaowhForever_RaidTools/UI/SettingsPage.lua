@@ -1,4 +1,4 @@
--- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, Naowh's presets, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, sharing with the raid, the marker bar, and the Raid List.
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, Naowh's presets, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, sharing with the raid, the marker bar, the Raid List, and the boss debuff icons.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -17,6 +17,7 @@ local BAR_WIDTH_RANGE, BAR_HEIGHT_RANGE = { 120, 600, 1 }, { 14, 60, 1 }
 local ICON_RANGE, CIRCLE_RANGE = { 24, 128, 1 }, { 32, 160, 1 }
 local MARKER_RANGE, MARKER_SPACING_RANGE = { 16, 48, 1 }, { 0, 16, 1 }
 local PULL_RANGE = { 3, 30, 1 }
+local DEBUFF_MAX_RANGE = { 1, 10, 1 }
 local X_RANGE, Y_RANGE = { -2600, 2600, 1 }, { -900, 900, 1 }
 local TEXT_OFFSET_RANGE = { -100, 100, 1 }
 local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } }
@@ -24,6 +25,7 @@ local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
 local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" }, { "right", "left", "down", "up" } }
 local SHAPE = { { ring = "Ring", disc = "Disc" }, { "ring", "disc" } }
 local NEEDS_LIST = "Needs Raid List"
+local NEEDS_BOSS_DEBUFFS, NEEDS_TANK_DEBUFFS = "Needs Boss Debuffs on Me", "Needs Tank Debuffs"
 local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
@@ -45,10 +47,10 @@ local function TextLook(prefix)
     return Look(prefix, { text = true, size = SIZE_RANGE, needs = On, why = OFF })
 end
 
-local function Offset(prefix, axis)
+local function Offset(prefix, axis, needs, why)
     local key = prefix .. "Pos"
     return { key = key, field = axis, label = axis == "x" and "X Offset" or "Y Offset",
-        slider = axis == "x" and X_RANGE or Y_RANGE, needs = On, why = OFF,
+        slider = axis == "x" and X_RANGE or Y_RANGE, needs = needs or On, why = why or OFF,
         get = function() return math.floor(S.Get(key)[axis] + 0.5) end,
         set = function(v)
             local pos = CopyTable(S.Get(key))
@@ -225,6 +227,46 @@ if not RT.STANDALONE_ON then
             { key = "markerBarPull", label = "Pull Timer", slider = PULL_RANGE, unit = "s",
               needs = Needs("markerBarButtons"), why = "Needs Ready Check and Pull" },
             Look("markerBar", { background = "card", needs = Needs("markerBar"), why = "Needs Marker Bar" }),
+        },
+    })
+
+    local debuffs = Settings.Page(RT.DEBUFFS_PAGE, S)
+    local bossOn, tankOn = Needs("bossDebuffs"), Needs("tankDebuffs")
+
+    debuffs:Card({
+        id = "bossDebuff", name = "Boss Debuffs on Me", order = 10, switch = "bossDebuffs",
+        help = "Icons for the boss debuffs on you, in raids.",
+        rows = {
+            { label = "Place the Icons", buttonText = "Move", button = function() RT.Display.Unlock() end,
+              needs = bossOn, why = NEEDS_BOSS_DEBUFFS },
+            Group("Size"),
+            { key = "bossDebuffSize", label = "Size", slider = ICON_RANGE, needs = bossOn, why = NEEDS_BOSS_DEBUFFS },
+            { key = "bossDebuffSpacing", label = "Spacing", slider = SPACING_RANGE, needs = bossOn,
+              why = NEEDS_BOSS_DEBUFFS },
+            { key = "bossDebuffMax", label = "Max Icons", slider = DEBUFF_MAX_RANGE, needs = bossOn,
+              why = NEEDS_BOSS_DEBUFFS },
+            { key = "bossDebuffGrow", label = "Grow", choice = GROW_ICONS, needs = bossOn, why = NEEDS_BOSS_DEBUFFS },
+            Group("Position"),
+            Offset("bossDebuff", "x", bossOn, NEEDS_BOSS_DEBUFFS),
+            Offset("bossDebuff", "y", bossOn, NEEDS_BOSS_DEBUFFS),
+        },
+    })
+
+    debuffs:Card({
+        id = "tankDebuff", name = "Tank Debuffs", order = 20, switch = "tankDebuffs",
+        help = "Tanks see the boss debuffs on themselves and the other tanks side by side, in raids.",
+        rows = {
+            { label = "Place the Icons", buttonText = "Move", button = function() RT.Display.Unlock() end,
+              needs = tankOn, why = NEEDS_TANK_DEBUFFS },
+            Group("Size"),
+            { key = "tankDebuffSize", label = "Size", slider = ICON_RANGE, needs = tankOn, why = NEEDS_TANK_DEBUFFS },
+            { key = "tankDebuffSpacing", label = "Spacing", slider = SPACING_RANGE, needs = tankOn,
+              why = NEEDS_TANK_DEBUFFS },
+            { key = "tankDebuffMax", label = "Max Icons", slider = DEBUFF_MAX_RANGE, needs = tankOn,
+              why = NEEDS_TANK_DEBUFFS },
+            Group("Position"),
+            Offset("tankDebuff", "x", tankOn, NEEDS_TANK_DEBUFFS),
+            Offset("tankDebuff", "y", tankOn, NEEDS_TANK_DEBUFFS),
         },
     })
 
