@@ -1,8 +1,8 @@
--- Run with Lua 5.1 from the repository root: Alts on Recipe Tooltips. With it off a character's saved
--- profession keeps only its link and no tooltip hook is installed. With it on, opening your own profession
--- also saves its skill, cap and learned recipes, a link saved before is filled in on the next update, and
--- a recipe item's tooltip lists each alt on the realm and faction with that profession: known, can learn,
--- at a later skill, or past its cap. Other items, other professions and your own character add nothing.
+-- Run with Lua 5.1 from the repository root: Alts on Recipe Tooltips. Your Alts' Professions saves each
+-- profession's skill, cap and learned recipes with its link, a list not ready yet is filled in on the next
+-- update, and no tooltip hook is installed until this is on. With it on, a recipe item's tooltip lists each
+-- alt on the realm and faction with that profession: known, can learn, at a later skill, or past its cap.
+-- Other items, other professions and your own character add nothing.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -28,7 +28,6 @@ local view = { base = { professionID = TAILORING, professionName = "Tailoring" }
     skill = 120, max = 150 }
 local learned = { [101] = true, [102] = false, [103] = false, [104] = false }
 local frames, applyHooks, postCalls = {}, {}, {}
-local finderCalls = 0
 
 local function Child(parent, key)
     parent[key] = parent[key] or {}
@@ -53,10 +52,7 @@ local ns = {
         [ALCHEMY] = { recipes = { { spell = 201, recipe = ELIXIR, skill = 50 } } },
     },
     RecipeFinder = {
-        Current = function()
-            finderCalls = finderCalls + 1
-            return TAILORING, view.skill, view.max
-        end,
+        Current = function() return TAILORING, view.skill, view.max end,
         Skill = function(r) return r.skill end,
     },
     Professions = {
@@ -139,22 +135,13 @@ Load("NaowhForever_Professions/UI/AltRecipeTooltip.lua")
 for _, fn in ipairs(applyHooks) do fn() end
 local Alts = P.Alts
 
--- Off: the saved profession is only its link, and nothing hooks the tooltip.
+-- Off: the profession is saved with its skill, its recipes once the list is ready, and nothing hooks the tooltip.
+view.ready = false
 Fire("TRADE_SKILL_SHOW")
 local saved = account.profLinks[me.guid].links[TAILORING]
-check("off, only the link and name are saved", saved.link == LINK and saved.known == nil and saved.skill == nil)
-check("off, the recipe data is not read", finderCalls == 0)
+check("a list not ready yet saves the link and skill, no recipes", saved.link == LINK and saved.known == nil
+    and saved.skill == 120)
 check("off, no tooltip hook", #postCalls == 0)
-
--- On: the same link is filled in on its next update, once the list is ready.
-Set("altRecipeTooltip", true)
-check("on, the tooltip is hooked once", #postCalls == 1)
-Set("altRecipeTooltip", true)
-check("and not twice", #postCalls == 1)
-view.ready = false
-Fire("TRADE_SKILL_LIST_UPDATE")
-saved = account.profLinks[me.guid].links[TAILORING]
-check("a list not ready yet saves no recipes", saved.known == nil and saved.skill == 120)
 view.ready = true
 Fire("TRADE_SKILL_LIST_UPDATE")
 saved = account.profLinks[me.guid].links[TAILORING]
@@ -162,6 +149,12 @@ check("a saved link without recipes is filled in", saved.known and saved.known[1
 check("with its skill line, skill and cap", saved.line == TAILORING and saved.skill == 120 and saved.max == 150)
 Fire("TRADE_SKILL_LIST_UPDATE")
 check("an unchanged update keeps the saved recipes", account.profLinks[me.guid].links[TAILORING] == saved)
+
+-- On: the tooltip is hooked.
+Set("altRecipeTooltip", true)
+check("on, the tooltip is hooked once", #postCalls == 1)
+Set("altRecipeTooltip", true)
+check("and not twice", #postCalls == 1)
 
 -- The link never changes, so a skill-up or a learned recipe still updates the save.
 view.skill = 125

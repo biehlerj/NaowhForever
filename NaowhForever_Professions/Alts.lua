@@ -1,4 +1,4 @@
--- Alts.lua: Your Alts' Professions: each character's profession links, saved when it opens its own, and opening one from another character (P.Alts).
+-- Alts.lua: Your Alts' Professions: each character's professions and learned recipes, saved when it opens its own, and an alt's recipes by what it knows and can learn (P.Alts).
 local ns = _G.NaowhForever
 
 local P = ns.Professions
@@ -6,23 +6,23 @@ local S = P.Settings
 
 local STORE = "profLinks"
 local SKILL_LINE_INDEX = P.C.SKILL_LINE_INDEX
-local OPEN_WAIT = 5
-local LINK_TARGET = "|H(.-)|h"
 local NAME = "^[^-]+"
 local REALM_JOIN = "-"
-local CLICK = "LeftButton"
 local LIST_UPDATE = "TRADE_SKILL_LIST_UPDATE"
 local EVENTS = { "TRADE_SKILL_SHOW", "TRADE_SKILL_DATA_SOURCE_CHANGED", LIST_UPDATE, "NEW_RECIPE_LEARNED" }
 -- The trade link carries no skill or recipes, so these re-read the learned list.
 local REREAD = { TRADE_SKILL_SHOW = true, NEW_RECIPE_LEARNED = true }
-local TEXT_NOT_OPENED = ns.L("%s's %s did not open.")
+local GROUPS = { "known", "ready", "later", "rank" }
 
 local list, rows, pool, EMPTY = {}, {}, {}, {}
+local groups, entries, seen, unlisted, where = {}, {}, {}, {}, {}
+for _, key in ipairs(GROUPS) do groups[key] = {} end
 local recipeOf, recipeLine
-local events, waiting
-local waits = 0
+local events
+local used = 0
+local query = ""
 
-local Alts = {}
+local Alts = { GROUPS = GROUPS }
 P.Alts = Alts
 
 local function All()
@@ -49,10 +49,6 @@ local function Forget(links)
     end
 end
 
-local function TooltipOn()
-    return S.Get("altRecipeTooltip")
-end
-
 local function Known()
     if not C_TradeSkillUI.IsTradeSkillReady() then return end
     local known = {}
@@ -75,24 +71,18 @@ local function Save(event)
     mine.realm, mine.faction = ns.RealmName(), UnitFactionGroup("player")
     mine.links = mine.links or {}
     local saved = mine.links[id]
-    local tip = TooltipOn()
-    local line, skill, max
-    if tip then line, skill, max = ns.RecipeFinder.Current() end
-    if saved and saved.link == link and (not tip or saved.known and saved.skill == skill and saved.max == max
-        and not REREAD[event]) then
+    local line, skill, max = ns.RecipeFinder.Current()
+    if saved and saved.link == link and saved.known and saved.skill == skill and saved.max == max
+        and not REREAD[event] then
         return
     end
-    saved = { link = link, name = base.professionName }
-    if tip then
-        saved.line, saved.skill, saved.max = line, skill, max
-        saved.known = line and Known()
-    end
+    saved = { link = link, name = base.professionName, line = line, skill = skill, max = max }
+    saved.known = line and Known()
     mine.links[id] = saved
     Forget(mine.links)
 end
 
 local function OnEvent(_, event)
-    if event ~= LIST_UPDATE and waiting and C_TradeSkillUI.IsTradeSkillLinked() then waiting = nil end
     Save(event)
 end
 
@@ -103,20 +93,6 @@ end
 local function Before(a, b)
     if a.who ~= b.who then return a.who < b.who end
     return a.prof < b.prof
-end
-
-local function Showing(guid)
-    return C_TradeSkillUI.IsTradeSkillLinked() and P.Links.Viewing() and P.Links.GUID() == guid
-end
-
-local function NotOpened(wait)
-    if wait ~= waits or not waiting then return end
-    local alt = waiting
-    waiting = nil
-    if Showing(alt.guid) then return end
-    ns.Print(TEXT_NOT_OPENED:format(alt.who, alt.prof))
-    P.Links.End()
-    if ns.ProfWindowRefresh then ns.ProfWindowRefresh() end
 end
 
 function Alts.On()
@@ -145,14 +121,20 @@ function Alts.List()
     local me, realm, faction = UnitGUID("player"), ns.RealmName(), UnitFactionGroup("player")
     for guid, alt in pairs(all) do
         if Theirs(guid, alt, me, realm, faction) then
-            for _, saved in pairs(alt.links) do
-                list[#list + 1] = { guid = guid, who = alt.name, class = alt.class, prof = saved.name,
-                    link = saved.link }
+            for id, saved in pairs(alt.links) do
+                list[#list + 1] = { guid = guid, id = id, who = alt.name, class = alt.class, prof = saved.name }
             end
         end
     end
     table.sort(list, Before)
     return list
+end
+
+function Alts.Find(guid, id)
+    local all = All()
+    local alt = all and all[guid]
+    local saved = alt and alt.links and alt.links[id]
+    if saved then return alt, saved end
 end
 
 local function IndexRecipes()
@@ -200,15 +182,54 @@ function Alts.ForRecipe(itemID)
     return rows
 end
 
-function Alts.Open(alt)
-    if IsModifiedClick() then return end
-    local target = alt.link:match(LINK_TARGET)
-    if not target then return end
-    waits = waits + 1
-    local wait = waits
-    waiting = alt
-    SetItemRef(target, alt.link, CLICK)
-    C_Timer.After(OPEN_WAIT, function() NotOpened(wait) end)
+function Alts.Search(text)
+    query = ns.Lower(strtrim(text or ""))
+end
+
+local function Matches(r)
+    if query == "" then return true end
+    local name = P.Learnable.Name(r)
+    return name ~= nil and ns.Lower(name):find(query, 1, true) ~= nil
+end
+
+local function Add(r, group)
+    used = used + 1
+    local e = entries[used] or {}
+    entries[used] = e
+    e.r, e.group, e.need = r, group, ns.RecipeFinder.Skill(r) or 0
+    local into = groups[group]
+    into[#into + 1] = e
+end
+
+local function ByNeed(a, b)
+    if a.need ~= b.need then return a.need < b.need end
+    return a.r.spell < b.r.spell
+end
+
+function Alts.Collect(saved)
+    for _, key in ipairs(GROUPS) do wipe(groups[key]) end
+    used = 0
+    local data = saved.line and saved.known and ns.RecipeData[saved.line]
+    if not data then return groups, false end
+    wipe(seen)
+    for _, r in ipairs(data.recipes) do
+        seen[r.spell] = true
+        local status = Status(saved, r)
+        if (status == "known" or not (r.spec or P.Learnable.OtherFaction(r))) and Matches(r) then Add(r, status) end
+    end
+    for spell in pairs(saved.known) do
+        if not seen[spell] then
+            unlisted[spell] = unlisted[spell] or { spell = spell }
+            if Matches(unlisted[spell]) then Add(unlisted[spell], "known") end
+        end
+    end
+    for _, key in ipairs(GROUPS) do table.sort(groups[key], ByNeed) end
+    return groups, true
+end
+
+function Alts.Where(saved, e)
+    where.data, where.skill, where.max = ns.RecipeData[saved.line], saved.skill, saved.max
+    return ns.RecipeFinder.Describe(e.r, where)
 end
 
 function ns.ForgetAltProfessions(realmKey, name)
@@ -222,7 +243,6 @@ end
 local function Apply()
     if not Alts.On() then
         if events then events:UnregisterAllEvents() end
-        waiting = nil
         return
     end
     if not events then

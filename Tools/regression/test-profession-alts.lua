@@ -1,16 +1,17 @@
 -- Run with Lua 5.1 from the repository root: Your Alts' Professions. With it off nothing is built or
--- saved. With it on, opening your own profession saves its trade link for this character (never a
--- linked or guild view), a dropped profession's link goes, and another character on the same realm
--- and faction lists the first one's professions and opens one through its link the way a chat click
--- does, with a chat line and the link view ended when it does not open. A modified click does nothing,
--- an alt already open says nothing, and QoL's Forget a character drops its links. Recipes.lua treats
--- only a saved character's link as an alt's.
+-- saved. With it on, opening your own profession saves its trade link, skill, cap and learned recipes for
+-- this character (never a linked or guild view), a dropped profession's link goes, and another character
+-- on the same realm and faction lists the first one's professions and reads one's recipes from what was
+-- saved: known, learnable now, needs more skill, needs next rank, searched by name. A profession saved
+-- before its recipes were says so, and QoL's Forget a character drops its links. Recipes.lua treats only
+-- a saved character's link as an alt's.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
 local LINK_TAILORING = "|cffffd000|Htrade:Player-1-AAAA:3908:197|h[Tailoring]|h|r"
 local LINK_ALCHEMY = "|cffffd000|Htrade:Player-1-AAAA:2259:171|h[Alchemy]|h|r"
 local TAILORING, ALCHEMY = 197, 171
+local BOLT, SHIRT, ROBE, CLOAK, SPEC, UNLISTED, GLOVES, HORDE = 101, 102, 103, 104, 105, 106, 107, 108
 
 local settings = { enabled = true, altProfessions = false, craftOrders = false }
 local listeners = {}
@@ -28,11 +29,12 @@ local me = { guid = "Player-1-AAAA", name = "Mainalt Stone", class = "MAGE", rea
 local professions = { TAILORING, ALCHEMY }
 local view = { linked = false, guild = false, base = { professionID = TAILORING, professionName = "Tailoring" },
     link = LINK_TAILORING }
-local baseReads = 0
-local frames, printed, refs, timers = {}, {}, {}, {}
+local learned = { [BOLT] = true, [SHIRT] = true, [ROBE] = false, [CLOAK] = false, [SPEC] = false, [UNLISTED] = true }
+local spellNames = { [BOLT] = "Bolt of Linen", [SHIRT] = "Linen Shirt", [ROBE] = "Red Robe", [CLOAK] = "Silk Cloak",
+    [SPEC] = "Mooncloth Bag", [UNLISTED] = "Forever Scarf" }
+local frames = {}
 local applyHook
 local viewing, viewedGUID = false, nil
-local modified, ended, refreshed = false, 0, 0
 
 local function Child(parent, key)
     parent[key] = parent[key] or {}
@@ -41,21 +43,39 @@ end
 
 local ns = {
     L = function(text) return text end,
-    Print = function(text) printed[#printed + 1] = text end,
+    Lower = string.lower,
     AccountSettings = function() return account end,
     GamepadStandDown = function() return false end,
     RealmName = function() return me.realm end,
     Shared = { CharacterData = function(key) return Child(Child(account, key), me.guid) end },
     Apply = function() end,
-    ProfWindowRefresh = function() refreshed = refreshed + 1 end,
+    RecipeData = {
+        [TAILORING] = { recipes = {
+            { spell = BOLT, item = 2996, skill = 1 },
+            { spell = SHIRT, item = 2576, skill = 40 },
+            { spell = ROBE, item = 2572, skill = 110 },
+            { spell = CLOAK, item = 4326, skill = 175 },
+            { spell = SPEC, item = 21340, skill = 140, spec = 26798 },
+            { spell = GLOVES, item = 4307, skill = 135 },
+            { spell = HORDE, item = 4308, skill = 100, side = "H" },
+        } },
+    },
+    RecipeFinder = {
+        Current = function() return TAILORING, 120, 150 end,
+        Skill = function(r) return r.skill end,
+        Describe = function(r, st) return { { text = r.spell .. ":" .. st.skill .. "/" .. st.max } } end,
+    },
     Professions = {
         Settings = S,
         State = {},
         C = { SKILL_LINE_INDEX = 7 },
+        Learnable = {
+            Name = function(r) return spellNames[r.spell] end,
+            OtherFaction = function(r) return r.side == "H" end,
+        },
         Links = {
             Viewing = function() return viewing end,
             GUID = function() return viewedGUID end,
-            End = function() ended = ended + 1; viewing = false end,
         },
     },
 }
@@ -66,7 +86,7 @@ local env = setmetatable({
     UnitGUID = function() return me.guid end,
     GetUnitName = function() return me.name end,
     UnitFactionGroup = function() return me.faction end,
-    IsModifiedClick = function() return modified end,
+    strtrim = function(text) return (text:gsub("^%s+", ""):gsub("%s+$", "")) end,
     UnitClass = function() return me.class, me.class end,
     GetRealmName = function() return me.realm end,
     GetProfessions = function() return professions[1], professions[2] end,
@@ -83,17 +103,18 @@ local env = setmetatable({
     hooksecurefunc = function(owner, name, fn)
         if owner == ns and name == "Apply" then applyHook = fn end
     end,
-    SetItemRef = function(link, text, button) refs[#refs + 1] = { link, text, button } end,
-    C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
     C_TradeSkillUI = {
         IsTradeSkillLinked = function() return view.linked end,
         IsTradeSkillGuild = function() return view.guild end,
         IsTradeSkillGuildMember = function() return false end,
         IsNPCCrafting = function() return false end,
         CanTradeSkillListLink = function() return not view.linked and not view.guild end,
-        GetBaseProfessionInfo = function() baseReads = baseReads + 1; return view.base end,
+        GetBaseProfessionInfo = function() return view.base end,
         GetTradeSkillListLink = function() return view.link end,
         GetChildProfessionInfo = function() return view.base end,
+        IsTradeSkillReady = function() return true end,
+        GetAllRecipeIDs = function() return { BOLT, SHIRT, ROBE, CLOAK, SPEC, UNLISTED } end,
+        GetRecipeInfo = function(id) return { learned = learned[id] } end,
     },
 }, { __index = _G })
 function ns.OnApply(fn) env.hooksecurefunc(ns, "Apply", fn) end
@@ -114,12 +135,6 @@ local function Fire(event)
     end
 end
 
-local function RunTimers()
-    local due = timers
-    timers = {}
-    for _, fn in ipairs(due) do fn() end
-end
-
 Load("NaowhForever_Professions/Alts.lua")
 local Alts = P.Alts
 
@@ -137,6 +152,10 @@ check("opening your own profession saves its link", mine and mine.links[TAILORIN
 check("with your full name, class, realm and faction", mine.name == "Mainalt Stone" and mine.class == "MAGE"
     and mine.realm == "Realm" and mine.faction == "Alliance")
 check("and the profession's name", mine.links[TAILORING].name == "Tailoring")
+check("and its skill line, skill and cap", mine.links[TAILORING].line == TAILORING and mine.links[TAILORING].skill == 120
+    and mine.links[TAILORING].max == 150)
+check("and the recipes it has learned", mine.links[TAILORING].known[BOLT] and mine.links[TAILORING].known[UNLISTED]
+    and not mine.links[TAILORING].known[ROBE])
 view.link = LINK_TAILORING .. "skillup"
 Fire("TRADE_SKILL_LIST_UPDATE")
 check("a list update with the window open saves a newer link, after a skill-up or a new recipe",
@@ -184,42 +203,34 @@ check("nor one of the other faction on the same realm", list[1].who ~= "Hordealt
 check("a saved character is known as yours", Alts.Is("Player-1-AAAA") and Alts.Is("Player-1-CCCC"))
 check("a stranger is not", not Alts.Is("Player-1-ZZZZ") and not Alts.Is(nil))
 
--- A modified click opens nothing and waits for nothing.
-modified = true
-Alts.Open(list[2])
-RunTimers()
-check("a modified click does nothing", #refs == 0 and #timers == 0 and #printed == 0)
-modified = false
-
--- Opening one goes through its link as a chat click does.
-Alts.Open(list[2])
-check("the link is clicked with its target and text", #refs == 1 and refs[1][1] == "trade:Player-1-AAAA:3908:197"
-    and refs[1][2] == LINK_TAILORING and refs[1][3] == "LeftButton")
-view.linked = true
-Fire("TRADE_SKILL_SHOW")
-RunTimers()
-check("a link that opens prints nothing", #printed == 0)
-
--- Picking the alt that is already open fires no event, and says nothing.
-viewing, viewedGUID = true, "Player-1-AAAA"
-Alts.Open(list[2])
-RunTimers()
-check("an alt already open prints nothing and keeps its view", #printed == 0 and ended == 0)
-
-view.linked = false
-viewing = true
-Alts.Open(list[1])
-RunTimers()
-check("a link that does not open says so once", #printed == 1 and printed[1] == "Mainalt Stone's Alchemy did not open.")
-check("and ends the link view, so your own profession comes back", ended == 1 and not viewing and refreshed == 1)
-RunTimers()
-check("and only once", #printed == 1 and ended == 1)
-
-Alts.Open(list[1])
-Alts.Open(list[2])
-RunTimers()
-check("a newer click replaces the older one's wait",
-    #printed == 2 and printed[2] == "Mainalt Stone's Tailoring did not open.")
+-- An alt's profession lists its recipes from what it saved, never by clicking its link.
+check("each listed profession says which saved profession it is", list[2].id == TAILORING and list[1].id == ALCHEMY)
+local alt, saved = Alts.Find("Player-1-AAAA", TAILORING)
+check("a listed profession is found by GUID and profession", alt and alt.name == "Mainalt Stone" and saved.skill == 120)
+check("one never saved is not", Alts.Find("Player-1-AAAA", 999) == nil and Alts.Find("Player-1-ZZZZ", TAILORING) == nil)
+local groups, listed = Alts.Collect(saved)
+local function Spells(group)
+    local out = {}
+    for i, e in ipairs(groups[group]) do out[i] = e.r.spell end
+    return table.concat(out, ",")
+end
+check("its recipes are read", listed)
+check("known recipes, by skill, with one the data does not have", Spells("known") == "106,101,102")
+check("learnable now at its skill", Spells("ready") == "103")
+check("past its skill but within its cap", Spells("later") == "107")
+check("past its cap", Spells("rank") == "104")
+check("a recipe that needs a specialization it may not have is left out", not Spells("rank"):find("105"))
+check("and one only the other faction can get", not Spells("ready"):find("108"))
+check("each with the skill it needs", groups.ready[1].need == 110 and groups.known[1].need == 0)
+check("where to learn one is described at the alt's skill and cap",
+    Alts.Where(saved, groups.ready[1])[1].text == "103:120/150")
+Alts.Search("  LINEN ")
+groups = Alts.Collect(saved)
+check("search matches names in any case", Spells("known") == "101,102" and #groups.ready == 0 and #groups.rank == 0)
+Alts.Search("")
+local _, alchemy = Alts.Find("Player-1-DDDD", ALCHEMY)
+groups, listed = Alts.Collect(alchemy)
+check("a profession saved without its recipes lists none", not listed and #groups.known == 0)
 
 -- QoL's Forget a character drops that character's links, by name and realm-faction.
 ns.ForgetAltProfessions("Realm-Horde", "Mainalt Stone")

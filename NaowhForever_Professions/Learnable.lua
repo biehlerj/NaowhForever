@@ -137,6 +137,8 @@ function Learnable.On()
     return S.Get("enabled") and S.Get("recipeFinder") and S.Get("learnList") and not ns.GamepadStandDown()
 end
 
+Learnable.OtherFaction = OtherFaction
+
 function Learnable.Name(r)
     return GetSpellName(r.spell) or (r.item and C_Item.GetItemNameByID(r.item))
 end
