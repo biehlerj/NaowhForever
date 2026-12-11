@@ -35,6 +35,7 @@ local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "
 local ROW_TEMPLATE = "LFGBrowseNestedSearchEntryTemplate"
 local LIST_RAISE = 10
 local BAR_X, BAR_TOP, BAR_BOTTOM = 2, -4, 2
+local LIST_LIFT = 6
 local FADED = 0
 local LEVEL_GAP, NEWCOMER_GAP = 4, 2
 local MAX_TIP_MEMBERS = 10
@@ -67,7 +68,7 @@ local function ClassKey(class)
 end
 for _, class in ipairs(CLASSES) do pickKeys[ClassKey(class)] = true end
 
-local finder, row, list
+local finder, row, list, inviteButton
 local selectedID
 local chatLocked = false
 local events = CreateFrame("Frame")
@@ -514,18 +515,39 @@ local function ForEachRow(fn)
     if list then list.box:ForEachFrame(fn) end
 end
 
+local function Leader(id)
+    local info = id and Readable(C_LFGList.GetSearchResultInfo(id))
+    local name = info and Plain(info.leaderName)
+    if not name then return nil end
+    return name, Plain(info.numMembers) == 1
+end
+
+local function CanInvite()
+    return not IsInGroup() or UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
+end
+
 local function RowMenu(entry)
     local id = entry.resultID
-    local info = Readable(C_LFGList.GetSearchResultInfo(id))
-    local name = info and Plain(info.leaderName)
-    if not name or Plain(info.numMembers) ~= 1 then return end
-    local invite = not IsInGroup() or UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
+    local name, solo = Leader(id)
+    if not (name and solo) then return end
     PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     ns.FinderRolesMenu(id)
     ns.ContextMenu(entry, function(_, root)
         root:CreateTitle(name)
-        root:CreateButton(GROUP_INVITE, function() C_PartyInfo.InviteUnit(name) end):SetEnabled(invite)
+        root:CreateButton(GROUP_INVITE, function() C_PartyInfo.InviteUnit(name) end):SetEnabled(CanInvite())
     end)
+end
+
+local function PaintInvite()
+    local name, solo = Leader(selectedID)
+    inviteButton:SetEnabled(name ~= nil and solo and CanInvite())
+end
+
+local function OnInviteClick()
+    local name, solo = Leader(selectedID)
+    if not (name and solo and CanInvite()) then return end
+    ns.FinderRolesMenu(selectedID)
+    C_PartyInfo.InviteUnit(name)
 end
 
 local function OnRowClick(entry, button)
@@ -537,6 +559,7 @@ local function OnRowClick(entry, button)
     PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     selectedID = selectedID ~= entry.resultID and entry.resultID or nil
     ForEachRow(Paint)
+    PaintInvite()
     ns.FinderRolesChanged()
 end
 
@@ -577,6 +600,7 @@ local function Redraw()
     local active = Active()
     finder.ScrollBox:SetAlpha(active and FADED or 1)
     finder.ScrollBar:SetAlpha(active and FADED or 1)
+    finder.GroupInviteButton:SetAlpha(active and FADED or 1)
     list:SetShown(active)
     if not active then
         row.hint:Hide()
@@ -598,6 +622,7 @@ local function Redraw()
     end
     if not kept then selectedID = nil end
     list.box:SetDataProvider(data, ScrollBoxConstants.RetainScrollPosition)
+    PaintInvite()
     row.hint:SetShown(AllHidden(data:GetSize()))
     ns.FinderRolesChanged()
 end
@@ -629,6 +654,7 @@ local function OnResultUpdated(id)
                 QueueRebuild()
             else
                 Draw(entry)
+                if id == selectedID then PaintInvite() end
             end
             return
         end
@@ -792,7 +818,7 @@ local function MakeList()
     local blizz = finder.ScrollBox
     list = CreateFrame("Frame", nil, finder)
     list:SetPoint("TOPLEFT", finder, "TOPLEFT", blizz.AnchorOffsetLeft, blizz.AnchorOffsetTop)
-    list:SetPoint("BOTTOMRIGHT", finder, "BOTTOMRIGHT", blizz.AnchorOffsetRight, blizz.AnchorOffsetBottom)
+    list:SetPoint("BOTTOMRIGHT", finder, "BOTTOMRIGHT", blizz.AnchorOffsetRight, blizz.AnchorOffsetBottom + LIST_LIFT)
     list:SetFrameLevel(blizz:GetFrameLevel() + LIST_RAISE)
     list:EnableMouse(true)
     list.box = CreateFrame("Frame", nil, list, "WowScrollBoxList")
@@ -813,6 +839,13 @@ local function MakeList()
     list:Hide()
 end
 
+local function MakeInvite()
+    inviteButton = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
+    inviteButton:SetAllPoints(finder.GroupInviteButton)
+    inviteButton:SetText(GROUP_INVITE)
+    inviteButton:SetScript("OnClick", OnInviteClick)
+end
+
 local function HookFinder()
     if finder then return end
     local frame = _G.LFGBrowseFrame
@@ -821,6 +854,7 @@ local function HookFinder()
     hooksecurefunc(finder, "UpdateResults", OnResults)
     MakeRow()
     MakeList()
+    MakeInvite()
     finder:HookScript("OnHide", function() row.classes:Hide() end)
 end
 
@@ -833,6 +867,8 @@ local function OnEvent(_, event, ...)
         end
     elseif event == "LFG_LIST_SEARCH_RESULT_UPDATED" then
         OnResultUpdated(...)
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
+        if inviteButton then PaintInvite() end
     elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
         local kind, state = ...
         if kind == Enum.AddOnRestrictionType.Chat then
@@ -871,6 +907,8 @@ local function Apply()
     chatLocked = false
     events:RegisterEvent("LFG_LIST_SEARCH_RESULT_UPDATED")
     events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+    events:RegisterEvent("GROUP_ROSTER_UPDATE")
+    events:RegisterEvent("PARTY_LEADER_CHANGED")
     HookFinder()
     if not finder then
         events:RegisterEvent("ADDON_LOADED")

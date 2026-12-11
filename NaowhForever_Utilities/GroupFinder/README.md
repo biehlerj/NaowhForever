@@ -203,8 +203,8 @@ kills.
   that list's (`ns.FinderRolesSelected`, post-hook on `ns.FinderRolesChanged`) and its rows are
   decorated through `ns.FinderRolesRowDrawn` and `ns.FinderRolesEachRow`; `ns.FinderRolesStyleStop` gives
   that list the leftmost member square so the row's playstyle ends before it. The invite whisper there
-  follows the row menu's Group Invite: a post-hook on `C_PartyInfo.InviteUnit` sends it when the
-  name is the leader of the solo listing the menu was opened for (`ns.FinderRolesMenu`).
+  follows the row menu's or our Group Invite button's invite: a post-hook on `C_PartyInfo.InviteUnit`
+  sends it when the name is the leader of the solo listing `ns.FinderRolesMenu` last named.
 - There is no Whisper button of ours: the game's Send Message is beside Apply, and opening chat from
   addon code would taint the chat box.
 - The game's finder is load-on-demand, so everything waits for it with `EventUtil.ContinueOnAddOnLoaded`.
