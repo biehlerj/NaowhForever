@@ -12,6 +12,8 @@ local CELL_WIDTH = (WIDTH - W.GAP * (COLUMNS - 1)) / COLUMNS
 local CELL_HEIGHT = W.LABEL_HEIGHT + W.BUTTON_HEIGHT + W.GAP * 2
 local HEAD_TOP = W.HEAD_SIZE + W.BODY_SIZE + W.GAP * 4
 local PREVIEW_HEIGHT = 90
+local TIMES_WIDTH, TIMES_ROWS = 300, 5
+local TILE_COLUMNS = 3
 local LOAD_COLUMNS = 5
 local LOAD_WIDTH = (WIDTH - W.GAP * (LOAD_COLUMNS - 1)) / LOAD_COLUMNS
 local TOGGLE_STEP = 24
@@ -21,7 +23,9 @@ local SOUND_WIDTH = 200
 
 local TABS = { "Basics", "Trigger", "Display", "Sound", "Load" }
 local TYPES = { "Text", "Bar", "Icon", "Circle" }
-local TRIGGERS = { { "bar", "BigWigs or DBM Bar" }, { "message", "BigWigs or DBM Message" } }
+local TRIGGERS = { { "bar", "BigWigs or DBM Bar" }, { "message", "BigWigs or DBM Message" }, { "pull", "Pull" },
+    { "cast", "Boss Cast" }, { "emote", "Boss Emote or Yell" } }
+local MOD_TRIGGERS = { bar = true, message = true }
 local ROLES = { { "tank", "Tank" }, { "healer", "Healer" }, { "dps", "DPS" }, { "melee", "Melee" }, { "ranged", "Ranged" } }
 local DEFAULT_COLOUR = { r = 1, g = 0.784, b = 0.239 }
 local DEFAULT_INK = { r = 0.961, g = 0.965, b = 0.973 }
@@ -36,6 +40,16 @@ local TEXT_NO_BOSS = "No boss yet"
 local TEXT_TRIGGER_HELP = "Fires on a BigWigs or DBM bar or message for its spell ID or key; blank uses the "
     .. "Display tab's spell ID. A bar reminder comes up when its bar has Seconds Left, or as the bar starts with "
     .. "none, and goes if the bar stops. Which ones: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
+local TEXT_PULL_TIMES = "TIMES: SECONDS FROM ITS PHASE'S START"
+local TEXT_AFTER_TIMES = "TIMES: SECONDS AFTER IT (NONE: AT ONCE)"
+local TEXT_OWN_HELP = {
+    pull = "Comes up Show This Early before each time. Phase 1 starts at the pull; later phases start when "
+        .. "BigWigs moves the boss to that stage, so they need BigWigs.",
+    cast = "Comes up its times after a boss casts the spell, and stays for Stay Up For. Which ones: blank for all, "
+        .. "or 1,3 or 2-4 or 3+ or odd or even.",
+    emote = "Comes up its times after a boss emote or yell with the words. Blank words: any boss emote or yell, "
+        .. "even a hidden one, picked by Which Ones.",
+}
 local TEXT_SOUND = "SOUND"
 local TEXT_SOUND_HELP = "A sound plays instead of the spoken words, at the same moment: Play Sound After, "
     .. "counted from when the reminder comes up (0: at once)."
@@ -211,8 +225,22 @@ function build.Basics(parent)
     Help(parent, 0, top - W.LABEL_HEIGHT - (W.BUTTON_HEIGHT + W.GAP) * 2 - W.GAP, WIDTH, TEXT_SOUND_HELP)
 end
 
+local function WhichOnes(parent, column, line)
+    TextCell(parent, column, line, 1, "WHICH ONES",
+        function(alert) return alert.casts end,
+        function(alert, value) alert.casts = value end)
+end
+
+local function Body(parent)
+    local body = CreateFrame("Frame", nil, parent)
+    body:SetSize(WIDTH, CELL_HEIGHT)
+    return body
+end
+
+-- Ability reminders fire only on the boss mod; + Reminder ones may also use the pull, boss casts and emotes.
 function build.Trigger(parent)
     local _, y = Cell(parent, 0, 0, 4, "WHEN IT FIRES")
+    local tileWidth = (WIDTH - W.GAP * (TILE_COLUMNS - 1)) / TILE_COLUMNS
     local tiles = {}
     for i, trigger in ipairs(TRIGGERS) do
         local key = trigger[1]
@@ -221,24 +249,66 @@ function build.Trigger(parent)
             E.alert.trigger = key
             Changed()
         end)
-        tile:SetWidth(CELL_WIDTH * 2 + W.GAP)
-        tile:SetPoint("TOPLEFT", (i - 1) * 2 * (CELL_WIDTH + W.GAP), y)
+        local column, row = (i - 1) % TILE_COLUMNS, math.floor((i - 1) / TILE_COLUMNS)
+        tile:SetWidth(tileWidth)
+        tile:SetPoint("TOPLEFT", column * (tileWidth + W.GAP), y - row * (W.BUTTON_HEIGHT + W.GAP))
         tiles[key] = tile
     end
-    refresh[#refresh + 1] = function(alert)
-        for key, tile in pairs(tiles) do W.Choose(tile, key == alert.trigger) end
-    end
-    TextCell(parent, 0, 1, 2, "BIGWIGS OR DBM: SPELL ID OR KEY",
+
+    local bodies = { mod = Body(parent), pull = Body(parent), cast = Body(parent), emote = Body(parent) }
+    local mod = bodies.mod
+    TextCell(mod, 0, 0, 2, "BIGWIGS OR DBM: SPELL ID OR KEY",
         function(alert) return alert.modKey end,
         function(alert, value) alert.modKey = value end)
-    TextCell(parent, 2, 1, 1, "BAR: SECONDS LEFT",
+    TextCell(mod, 2, 0, 1, "BAR: SECONDS LEFT",
         function(alert) return alert.barLeft end,
         function(alert, value) alert.barLeft = tonumber(value) end)
-    NumberCell(parent, 3, 1, "STAY UP FOR (S)", "lead", 8)
-    TextCell(parent, 0, 2, 1, "WHICH ONES",
-        function(alert) return alert.casts end,
-        function(alert, value) alert.casts = value end)
-    Help(parent, 0, -3 * CELL_HEIGHT, WIDTH, TEXT_TRIGGER_HELP)
+    NumberCell(mod, 3, 0, "STAY UP FOR (S)", "lead", 8)
+    WhichOnes(mod, 0, 1)
+    Help(mod, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_TRIGGER_HELP)
+
+    TextCell(bodies.pull, 0, 0, 1, "PHASES",
+        function(alert) return Alerts.TimesText(alert.phases) end,
+        function(alert, value) alert.phases = Alerts.Phases(value) end)
+    NumberCell(bodies.pull, 1, 0, "SHOW THIS EARLY (S)", "lead", 8)
+    NumberCell(bodies.cast, 0, 0, "BOSS SPELL ID", "castID", 0)
+    WhichOnes(bodies.cast, 1, 0)
+    NumberCell(bodies.cast, 2, 0, "STAY UP FOR (S)", "lead", 8)
+    TextCell(bodies.emote, 0, 0, 2, "EMOTE OR YELL WORDS",
+        function(alert) return alert.emote end,
+        function(alert, value) alert.emote = value end)
+    WhichOnes(bodies.emote, 2, 0)
+    NumberCell(bodies.emote, 3, 0, "STAY UP FOR (S)", "lead", 8)
+
+    local times = CreateFrame("Frame", nil, parent)
+    times:SetSize(WIDTH, 1)
+    local heading = W.Label(times, W.SMALL_SIZE, T.muted)
+    heading:SetPoint("TOPLEFT")
+    local list = W.TimesList(times, TIMES_WIDTH, TIMES_ROWS)
+    list:SetPoint("TOPLEFT", 0, -W.LABEL_HEIGHT)
+    local help = Help(times, TIMES_WIDTH + W.GAP * 3, -W.LABEL_HEIGHT, WIDTH - TIMES_WIDTH - W.GAP * 3, "")
+
+    refresh[#refresh + 1] = function(alert)
+        local own = alert.custom
+        for key, tile in pairs(tiles) do
+            tile:SetShown(own or MOD_TRIGGERS[key] ~= nil)
+            W.Choose(tile, key == alert.trigger)
+        end
+        local top = y - (own and 2 or 1) * (W.BUTTON_HEIGHT + W.GAP) - W.GAP
+        local shown = MOD_TRIGGERS[alert.trigger] and "mod" or alert.trigger
+        for key, body in pairs(bodies) do
+            body:SetShown(key == shown)
+            body:SetPoint("TOPLEFT", 0, top)
+        end
+        times:SetShown(shown ~= "mod")
+        times:SetPoint("TOPLEFT", 0, top - CELL_HEIGHT)
+        heading:SetText(alert.trigger == "pull" and TEXT_PULL_TIMES or TEXT_AFTER_TIMES)
+        help:SetText(TEXT_OWN_HELP[alert.trigger] or "")
+        list:Edit(alert.times, function(new)
+            alert.times = new
+            Changed()
+        end)
+    end
 end
 
 function build.Display(parent)

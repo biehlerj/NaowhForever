@@ -1,4 +1,4 @@
--- Engine.lua: fires a boss's reminders from BigWigs and DBM: on an ability's message, or when its bar has a set number of seconds left; cancels them when the bar stops or pauses, or the fight ends.
+-- Engine.lua: fires a boss's reminders from BigWigs and DBM: on an ability's message, or when its bar has a set number of seconds left; custom ones also from the pull (later phases from BigWigs' stages), boss casts and emotes. Cancels them when the bar stops or pauses, or the fight ends.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -8,10 +8,16 @@ local RANGED_CLASS = { HUNTER = true, MAGE = true, WARLOCK = true, PRIEST = true
 local RANGED_SPEC = { DRUID = 1, SHAMAN = 1 }
 local MIN_SHOW = 1
 local EARLY = 5
+local BOSS_UNIT = "^boss%d$"
+local CAST_EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_SUCCEEDED" }
+local EMOTE_EVENTS = { "CHAT_MSG_RAID_BOSS_EMOTE", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE" }
+local CAST_START = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_CHANNEL_START = true }
 
-local fightID
-local bars, messages
+local fightID, stage
+local fight, bars, messages, casts, emotes
 local counts, fired, waiting, early = {}, {}, {}, {}
+local timers, stageTimers = {}, {}
+local castSeen, startSeen = {}, {}
 local events
 
 local Engine = {}
@@ -45,14 +51,30 @@ local function Count(key)
     return counts[key]
 end
 
-local function Fire(alert, delay, timers)
+local function Fire(alert, delay, list)
     local reminder = RT.Alerts.Reminder(alert)
     local duration = math.max(MIN_SHOW, alert.lead + math.min(delay, 0))
     if delay <= 0 then
         RT.Display.Show(reminder, duration)
         return
     end
-    timers[#timers + 1] = C_Timer.NewTimer(delay, function() RT.Display.Show(reminder, duration) end)
+    list[#list + 1] = C_Timer.NewTimer(delay, function() RT.Display.Show(reminder, duration) end)
+end
+
+-- A cast or emote reminder comes up at each of its times after it, or at once with none.
+local function FireTimes(alert)
+    local times = #alert.times > 0 and alert.times or { 0 }
+    for _, time in ipairs(times) do Fire(alert, time, timers) end
+end
+
+local function Schedule(reminders, phase, list)
+    for i = 1, #reminders do
+        local r = reminders[i]
+        if r.phase == phase then
+            local lead = math.min(r.dur, r.time)
+            list[#list + 1] = C_Timer.NewTimer(r.time - lead, function() RT.Display.Show(r, math.max(lead, MIN_SHOW)) end)
+        end
+    end
 end
 
 -- A restarted bar replaces what its reminder still has waiting; stopping or pausing the bar takes that with it.
@@ -64,12 +86,12 @@ local function StartBar(bar)
         for _, alert in ipairs(bars[key] or {}) do
             if RT.Alerts.CastMatches(alert.casts, n) then
                 if fired[alert] then Cancel(fired[alert]) end
-                local timers = {}
-                fired[alert] = timers
+                local list = {}
+                fired[alert] = list
                 waiting[bar.stop] = waiting[bar.stop] or {}
-                table.insert(waiting[bar.stop], timers)
+                table.insert(waiting[bar.stop], list)
                 local wait = alert.barLeft and math.max(bar.length - alert.barLeft, 0) or 0
-                Fire(alert, wait - elapsed, timers)
+                Fire(alert, wait - elapsed, list)
             end
         end
     end
@@ -97,7 +119,7 @@ end
 
 local function OnModBarStop(stop)
     C_Timer.After(0, function()
-        for _, timers in ipairs(waiting[stop] or {}) do Cancel(timers) end
+        for _, list in ipairs(waiting[stop] or {}) do Cancel(list) end
         waiting[stop] = nil
     end)
 end
@@ -134,8 +156,8 @@ end
 
 local function OnBigWigsStopAll()
     C_Timer.After(0, function()
-        for _, list in pairs(waiting) do
-            for _, timers in ipairs(list) do Cancel(timers) end
+        for _, lists in pairs(waiting) do
+            for _, list in ipairs(lists) do Cancel(list) end
         end
         wipe(waiting)
     end)
@@ -160,28 +182,95 @@ local function OnDBMAnnounce(_, _, _, _, spellID)
     if Readable(spellID) then OnModMessage(tostring(spellID)) end
 end
 
+local function Watch(on)
+    for _, event in ipairs(CAST_EVENTS) do
+        if on and next(casts) then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+    end
+    for _, event in ipairs(EMOTE_EVENTS) do
+        if on and #emotes > 0 then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+    end
+end
+
+-- A cast counts once, at its start or, for an instant one, as it succeeds.
+local function Counted(event, spellID, castGUID)
+    local readable = castGUID and not issecretvalue(castGUID)
+    if CAST_START[event] then
+        if readable then castSeen[castGUID] = true end
+        startSeen[spellID] = true
+        return true
+    end
+    if readable then return not castSeen[castGUID] end
+    if not startSeen[spellID] then return true end
+    startSeen[spellID] = nil
+    return false
+end
+
+local function OnCast(event, unit, castGUID, spellID)
+    if issecretvalue(unit) or issecretvalue(spellID) then return end
+    local list = casts[spellID]
+    if not list or not unit:match(BOSS_UNIT) or not Counted(event, spellID, castGUID) then return end
+    local n = Count("cast:" .. spellID)
+    for _, alert in ipairs(list) do
+        if RT.Alerts.CastMatches(alert.casts, n) then FireTimes(alert) end
+    end
+end
+
+local function OnEmote(text)
+    local hidden = issecretvalue(text)
+    if not hidden then text = text:lower() end
+    local n = Count("emote")
+    for _, alert in ipairs(emotes) do
+        if alert.emote:find("%S") then
+            if not hidden and text:find(alert.emote:lower(), 1, true) then FireTimes(alert) end
+        elseif RT.Alerts.CastMatches(alert.casts, n) then
+            FireTimes(alert)
+        end
+    end
+end
+
 function Engine.Stop()
-    for _, timers in pairs(fired) do Cancel(timers) end
-    bars, messages = nil, nil
+    Cancel(timers)
+    Cancel(stageTimers)
+    for _, list in pairs(fired) do Cancel(list) end
+    fight, bars, messages, casts, emotes = nil, nil, nil, nil, nil
     wipe(counts)
     wipe(fired)
     wipe(waiting)
+    wipe(castSeen)
+    wipe(startSeen)
+    if events then Watch(false) end
     RT.Display.Clear()
 end
 
 local function OnEvent(_, event, ...)
     if event == "ENCOUNTER_START" then
         local encounterID, encounterName = ...
-        RT.Display.Lock(true)
+        if RT.Display.IsUnlocked() then ns.HideUnlockMode() end
         Engine.Stop()
         if RT.InRaidInstance() then
-            fightID = encounterID
-            bars, messages = RT.Alerts.Watches(encounterID, encounterName, Engine.Me())
+            local me = Engine.Me()
+            fightID, stage = encounterID, 1
+            fight = RT.Alerts.For(encounterID, encounterName, me)
+            bars, messages, casts, emotes = RT.Alerts.Watches(encounterID, encounterName, me)
+            Schedule(fight, 1, timers)
+            Watch(true)
             ReplayEarly()
         end
     elseif event == "ENCOUNTER_END" then
         Engine.Stop()
+    elseif CAST_START[event] or event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if casts then OnCast(event, ...) end
+    elseif emotes then
+        OnEmote((...))
     end
+end
+
+local function OnStage(_, module, newStage)
+    if not fight or newStage == stage then return end
+    if fightID ~= 0 and not module:IsEncounterID(fightID) then return end
+    stage = newStage
+    Cancel(stageTimers)
+    if stage > 1 then Schedule(fight, stage, stageTimers) end
 end
 
 local function Apply()
@@ -215,6 +304,7 @@ boot:SetScript("OnEvent", function()
         BigWigsLoader.RegisterMessage(Engine, "BigWigs_PauseBar", OnBigWigsStop)
         BigWigsLoader.RegisterMessage(Engine, "BigWigs_StopBars", OnBigWigsStopAll)
         BigWigsLoader.RegisterMessage(Engine, "BigWigs_Message", OnBigWigsMessage)
+        BigWigsLoader.RegisterMessage(Engine, "BigWigs_SetStage", OnStage)
     end
     if DBM then
         DBM:RegisterCallback("DBM_TimerBegin", OnDBMTimer)

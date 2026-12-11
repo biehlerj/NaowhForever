@@ -8,7 +8,6 @@
     <Script file="Engine.lua"/>
     <Script file="Probe.lua"/>
     <Script file="SpeechMute.lua"/>
-    <Script file="RoleCheck.lua"/>
     <Script file="Markers.lua"/>
     <Script file="RaidList.lua"/>
     <Script file="Cooldowns\Cooldowns.lua"/>
@@ -20,7 +19,7 @@
     <Script file="Cooldowns\Interrupts.lua"/>
     <Script file="Cooldowns\KickShare.lua"/>
     <Script file="UI\Widgets.lua"/>
-    <Script file="UI\MoveBar.lua"/>
+    <Script file="UI\TimesList.lua"/>
     <Script file="UI\Editor.lua"/>
     <Script file="UI\RaidsPage.lua"/>
     <Script file="UI\RaidListWindow.lua"/>

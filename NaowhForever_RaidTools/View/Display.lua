@@ -1,10 +1,9 @@
--- Display.lua: the reminders on screen (text, bars, icons, circles), their speech and sounds, and Size and Move, where they are placed apart from the HUD Editor.
+-- Display.lua: the reminders on screen (text, bars, icons, circles), their speech and sounds, and their movers in the HUD Editor.
 local ns = _G.NaowhForever
 
 local GetTime = GetTime
 local ceil = math.ceil
 
-local T = ns.THEME
 local UI = ns.UI
 local Parts = ns.Shared.Parts
 local Settings = ns.Shared.Settings
@@ -15,10 +14,9 @@ local MARKER = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t"
 local MARKERS = { star = 1, circle = 2, diamond = 3, triangle = 4, moon = 5, square = 6, cross = 7, skull = 8 }
 local BAR_TEXTURE = ns.MEDIA .. "NaowhGradient.tga"
 local SHAPES = { ring = ns.MEDIA .. "circle_ring.tga", disc = ns.MEDIA .. "circle_mask.tga" }
-local GO = { r = 1, g = 0.784, b = 0.239 }
-local GO_INK = { r = 0.141, g = 0.102, b = 0 }
 local BLACK = { r = 0, g = 0, b = 0 }
 local SOUND_CHANNEL = "Master"
+local FULL_VOLUME = 100
 local NAOWH_NUMBER = "Interface\\AddOns\\NaowhUI_Media\\Shared\\Sounds\\%d%s.ogg"
 local NAOWH_MEDIA = "NaowhUI_Media"
 local ASIAN = { koKR = true, zhCN = true, zhTW = true }
@@ -29,14 +27,11 @@ local BAR_INSET = 10
 local ICON_CROP = 0.08
 local NAME_GAP = 3
 local DECIMALS_UNDER = 3
-local GO_UNDER = 0.5
 local TICK_WIDTH, TICK_ALPHA = 2, 0.8
 local PREVIEW_LOOP = 8
-local HANDLE_HEIGHT, HANDLE_MIN_WIDTH, HANDLE_TEXT, HANDLE_FILL = 22, 150, 12, 0.85
-local EDIT_WIDTH, EDIT_GAP = 44, 2
 local EDIT_HEIGHT, EDIT_PANEL_GAP = 420, 8
-local TEXT_EDIT = "Edit"
 local POWER_TEXT = "%d / %d"
+local MOVE_CARD, POWER_CARD = RT.PAGE .. ":move", RT.PAGE .. ":power"
 
 local KINDS = { "Text", "Bar", "Icon", "Circle" }
 local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power" }
@@ -63,7 +58,6 @@ local root
 local anchors, pools, active = {}, {}, {}
 local unlocked = false
 local previewTimer, editPanel
-local stashed = false
 
 local Display = {}
 RT.Display = Display
@@ -84,7 +78,7 @@ local function Speak(text)
     local voices = C_VoiceChat.GetTtsVoices()
     local voice = voices and voices[1] and voices[1].voiceID
     if not voice then return end
-    C_VoiceChat.SpeakText(voice, text, S.Get("ttsRate"), S.Get("ttsVolume"), true)
+    C_VoiceChat.SpeakText(voice, text, S.Get("ttsRate"), FULL_VOLUME, true)
 end
 
 local function Count(n)
@@ -95,10 +89,10 @@ local function Count(n)
     end
 end
 
-local function Remaining(seconds, hide)
+local function Remaining(seconds, hide, decimals)
     if hide then return "" end
     if seconds <= 0 then return "0" end
-    if seconds < DECIMALS_UNDER and S.Get("decimals") then return ("%.1f"):format(seconds) end
+    if seconds < DECIMALS_UNDER and decimals then return ("%.1f"):format(seconds) end
     return tostring(ceil(seconds))
 end
 
@@ -131,7 +125,7 @@ function build.Text(parent)
         self.stepY = size + Get(style, "textSpacing")
     end
     function f:Paint(item, left, style)
-        self.label:SetText(item.text .. " " .. Remaining(left, item.hideTimer))
+        self.label:SetText(item.text .. " " .. Remaining(left, item.hideTimer, Get(style, "textDecimals")))
         local c = item.ink or item.colour or Get(style, "textColor")
         self.label:SetTextColor(c.r, c.g, c.b, c.a or 1)
     end
@@ -197,24 +191,17 @@ function build.Bar(parent)
         end
     end
     function f:Paint(item, left, style)
-        local go = left <= GO_UNDER
         local c = item.colour or Get(style, "barColor")
-        local ink = go and GO_INK or item.ink or Get(style, "barTextColor")
+        local ink = item.ink or Get(style, "barTextColor")
         local back = self.backColour
-        self.back:SetColorTexture(back.r, back.g, back.b, go and 0 or back.a or 1)
-        if go then
-            self.fill:SetStatusBarColor(GO.r, GO.g, GO.b)
-            self.fill:SetMinMaxValues(0, 1)
-            self.fill:SetValue(1)
-        else
-            self.fill:SetStatusBarColor(c.r, c.g, c.b, c.a or 1)
-            self.fill:SetMinMaxValues(0, item.duration)
-            self.fill:SetValue(left)
-        end
+        self.back:SetColorTexture(back.r, back.g, back.b, back.a or 1)
+        self.fill:SetStatusBarColor(c.r, c.g, c.b, c.a or 1)
+        self.fill:SetMinMaxValues(0, item.duration)
+        self.fill:SetValue(left)
         self.name:SetTextColor(ink.r, ink.g, ink.b)
         self.time:SetTextColor(ink.r, ink.g, ink.b)
         self.name:SetText(item.text)
-        self.time:SetText(Remaining(left, item.hideTimer))
+        self.time:SetText(Remaining(left, item.hideTimer, Get(style, "barDecimals")))
     end
     function f:Power(name, low, high, value)
         local c, ink, back = S.Get("barColor"), S.Get("barTextColor"), S.Get("barBackColor")
@@ -263,8 +250,8 @@ function build.Icon(parent)
         self.name:SetText(item.text)
         if item.ink then self.name:SetTextColor(item.ink.r, item.ink.g, item.ink.b) end
     end
-    function f:Paint(item, left)
-        self.time:SetText(Remaining(left, item.hideTimer))
+    function f:Paint(item, left, style)
+        self.time:SetText(Remaining(left, item.hideTimer, Get(style, "iconDecimals")))
     end
     return f
 end
@@ -306,7 +293,7 @@ function build.Circle(parent)
     function f:Paint(item, left, style)
         local c = item.colour or Get(style, "circleColor")
         self.swipe:SetSwipeColor(c.r, c.g, c.b)
-        self.time:SetText(Remaining(left, item.hideTimer))
+        self.time:SetText(Remaining(left, item.hideTimer, Get(style, "circleDecimals")))
     end
     return f
 end
@@ -385,47 +372,9 @@ end
 
 local function PlaceAnchor(kind)
     local anchor, pos = anchors[kind], S.Get(PREFIX[kind] .. "Pos")
-    local width, height = AnchorSize(kind)
-    anchor:SetSize(width, height)
-    anchor.handle:SetWidth(math.max(width, HANDLE_MIN_WIDTH))
-    anchor.handle:ClearAllPoints()
-    if Grow(kind) == "up" then
-        local below = kind == "Icon" and S.Get("iconFontSize") + NAME_GAP or 0
-        anchor.handle:SetPoint("TOP", anchor, "BOTTOM", 0, -below)
-    else
-        anchor.handle:SetPoint("BOTTOM", anchor, "TOP")
-    end
+    anchor:SetSize(AnchorSize(kind))
     anchor:ClearAllPoints()
     anchor:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
-end
-
-local function StartDrag(handle)
-    anchors[handle.kind]:StartMoving()
-end
-
-local function StopDrag(handle)
-    local anchor = anchors[handle.kind]
-    anchor:StopMovingOrSizing()
-    S.Set(PREFIX[handle.kind] .. "Pos", UI.CenterPosition(anchor))
-end
-
-local function Handle(anchor, kind)
-    local handle = CreateFrame("Frame", nil, anchor)
-    handle.kind = kind
-    handle:SetHeight(HANDLE_HEIGHT)
-    handle:EnableMouse(true)
-    handle:RegisterForDrag("LeftButton")
-    handle:SetScript("OnDragStart", StartDrag)
-    handle:SetScript("OnDragStop", StopDrag)
-    ns.Solid(handle, "BACKGROUND", T.bg, HANDLE_FILL):SetAllPoints()
-    ns.Border(handle, T.accent)
-    local label = ns.Font(handle, HANDLE_TEXT)
-    label:SetPoint("CENTER")
-    label:SetText(MOVER_LABEL[kind])
-    local edit = ns.Button(handle, TEXT_EDIT, EDIT_WIDTH, HANDLE_HEIGHT, function() Display.Edit(kind) end)
-    edit:SetPoint("LEFT", handle, "RIGHT", EDIT_GAP, 0)
-    handle:Hide()
-    return handle
 end
 
 local function Build()
@@ -436,7 +385,14 @@ local function Build()
         local anchor = CreateFrame("Frame", nil, root)
         anchor:SetMovable(true)
         anchor:SetClampedToScreen(true)
-        anchor.handle = Handle(anchor, kind)
+        local key = PREFIX[kind] .. "Pos"
+        local function Save(pos) S.Set(key, pos) end
+        if kind == "Power" then
+            anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE, POWER_CARD)
+        else
+            anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE, MOVE_CARD)
+            UI.SetMoverSettings(anchor.mover, function() Display.Edit(kind) end)
+        end
         anchors[kind], pools[kind], active[kind] = anchor, {}, {}
         PlaceAnchor(kind)
     end
@@ -540,20 +496,14 @@ function Display.Anchor(kind)
     return anchors[kind]
 end
 
-function Display.KindShown(kind)
-    return not RT.Data().moveHidden[kind]
-end
-
 local function Preview()
     Display.Clear()
-    for _, sample in ipairs(PREVIEW) do
-        if Display.KindShown(sample.display) then Display.Show(sample, PREVIEW_LOOP - (sample.offset or 0), true) end
-    end
+    for _, sample in ipairs(PREVIEW) do Display.Show(sample, PREVIEW_LOOP - (sample.offset or 0), true) end
 end
 
-local function ShowHandles()
+local function ShowMovers()
     for _, kind in ipairs(MOVERS) do
-        anchors[kind].handle:SetShown(unlocked and Display.KindShown(kind) and (kind ~= "Power" or S.Get("powerBar")))
+        anchors[kind].mover:SetShown(unlocked and (kind ~= "Power" or S.Get("powerBar") == true))
     end
 end
 
@@ -570,17 +520,18 @@ end
 function Display.Edit(kind)
     if not editPanel then
         editPanel = Parts.SidePanel({}, EditView, Opaque)
-        editPanel:SetFrameStrata("DIALOG")
+        editPanel:SetFrameStrata("FULLSCREEN_DIALOG")
     end
     if editPanel:IsShown() and editPanel.kind == kind then return editPanel:Hide() end
     editPanel.kind = kind
     editPanel.title:SetText(MOVER_LABEL[kind])
     local holder = editPanel.view
-    local only = { all = {}, cards = { [RT.PAGE .. ":" .. PREFIX[kind]] = true } }
-    holder:SetHeight(Settings.Render(holder, RT.PAGE, function(h) holder:SetHeight(h + UI.CONTENT_PAD) end, only))
+    local only = { all = {}, cards = { [RT.LOOKS_PAGE .. ":" .. PREFIX[kind]] = true } }
+    holder:SetHeight(Settings.Render(holder, RT.LOOKS_PAGE, function(h) holder:SetHeight(h + UI.CONTENT_PAD) end,
+        only))
     editPanel:SetHeight(EDIT_HEIGHT)
     editPanel:ClearAllPoints()
-    editPanel:SetPoint("TOPLEFT", anchors[kind].handle, "TOPRIGHT", EDIT_WIDTH + EDIT_GAP + EDIT_PANEL_GAP, 0)
+    editPanel:SetPoint("TOPLEFT", anchors[kind], "TOPRIGHT", EDIT_PANEL_GAP, 0)
     editPanel:Show()
 end
 
@@ -588,37 +539,24 @@ function Display.IsUnlocked()
     return unlocked
 end
 
-function Display.Unlock()
+local function Unlock()
     if unlocked or not RT.On() then return end
     Build()
     unlocked = true
-    stashed = ns.StashOptionsWindow()
-    ns.SetAnchorGridShown(true)
-    ShowHandles()
+    ShowMovers()
     Preview()
     previewTimer = C_Timer.NewTicker(PREVIEW_LOOP, Preview)
     RT.Fire("Unlocked", true)
 end
 
-function Display.Lock(stay)
+function Display.Lock()
     if not unlocked then return end
     unlocked = false
     previewTimer:Cancel()
-    ns.SetAnchorGridShown(ns.IsUnlockModeActive())
-    ShowHandles()
+    ShowMovers()
     if editPanel then editPanel:Hide() end
     Display.Clear()
     RT.Fire("Unlocked", false)
-    if stashed and not stay then ns.OpenOptionsWindow() end
-    stashed = false
-end
-
-function Display.ShowKind(kind, on)
-    RT.Data().moveHidden[kind] = not on or nil
-    if not unlocked then return end
-    ShowHandles()
-    Preview()
-    RT.Fire("Unlocked", true)
 end
 
 local function OnSet(key)
@@ -626,7 +564,7 @@ local function OnSet(key)
         Display.Lock()
         Display.Clear()
     elseif key == "powerBar" then
-        if unlocked then ShowHandles() end
+        if unlocked then ShowMovers() end
     elseif key:find("^text") or key:find("^bar") or key:find("^icon") or key:find("^circle")
         or key:find("^power") then
         Restyle()
@@ -635,3 +573,12 @@ end
 
 hooksecurefunc(S, "Set", OnSet)
 ns.OnApply(Restyle)
+hooksecurefunc(ns, "ShowUnlockMode", Unlock)
+hooksecurefunc(ns, "HideUnlockMode", function() Display.Lock() end)
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    if RT.On() then Build() end
+end)

@@ -4268,6 +4268,7 @@ L["Open World"] = true
 L["opens "] = true
 L["Opens another player's profession link in this window, to order crafts from them. Choose a recipe, set how many crafts, tick the materials you bring (or type how many), and Add to Order. The order on the right has a suggested tip per craft that you can change; Ask sends the crafter one message per craft with the amount, your materials and the tip: in party chat when they are in your party, else as a whisper. Prices and the tip need an auction house scan."] = true
 L["Opens its settings and leaves the HUD Editor."] = true
+L["Opens its settings beside it."] = true
 L["Opens the Aim Trainer now, out of combat."] = true
 L["Opens the AuraBuffs window, where you add each item by its item ID and buff spell ID."] = true
 L["Opens the Consumable Bar's settings."] = true

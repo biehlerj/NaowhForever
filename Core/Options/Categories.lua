@@ -154,14 +154,14 @@ local CATEGORIES = {
           { name = "Battlegrounds", cards = { "PvP/Battlegrounds", "PvP/Flag" } },
           { name = "Nearby Enemies", cards = { "PvP/Nearby Enemies" } },
       } },
-    { name = "Reminders", band = "RAIDING", navIcon = "bell",
+    { name = "Reminders", band = "RAIDING", navIcon = "bell", noOverview = true,
       subtitle = "Reminders for each raid boss, on screen and spoken, set off by your boss mod's bars and messages.",
       pages = {
+          { name = "Reminder Options", cards = { "@Raid Tools", "Raid Tools/Settings" } },
           { name = "Hyjal Summit", tab = "Raid Tools/Hyjal Summit" },
           { name = "The Barrow Deeps", tab = "Raid Tools/The Barrow Deeps" },
           { name = "Onyxia's Lair", tab = "Raid Tools/Onyxia's Lair" },
           { name = "All Reminders", tab = "Raid Tools/All Reminders" },
-          { name = "Reminder Options", cards = { "@Raid Tools", "Raid Tools/Settings" } },
       } },
     { name = "Raid Tools", band = "RAIDING", navIcon = "person",
       subtitle = "A marker bar, a raid shopping list, the group's cooldowns, PI and Innervate requests, AOE taunts and the kick rotation.",
@@ -246,8 +246,11 @@ local function Place(page, source)
 end
 
 local function AddCategory(cat)
-    cat.overview = { name = OVERVIEW, category = cat, overview = true, reuse = true }
-    cat.tabs = { cat.overview }
+    cat.tabs = {}
+    if not cat.noOverview then
+        cat.overview = { name = OVERVIEW, category = cat, overview = true, reuse = true }
+        cat.tabs[1] = cat.overview
+    end
     for _, page in ipairs(cat.pages) do
         page.category, page.reuse = cat, true
         page.heading = { heading = page.name }
@@ -259,6 +262,7 @@ local function AddCategory(cat)
         end
         cat.tabs[#cat.tabs + 1] = page
     end
+    cat.overview = cat.overview or cat.tabs[1]
     for _, page in ipairs(cat.tabs) do
         page.key, page.modules = PAGE_KEY:format(cat.name, page.name), {}
         PAGES[page.key] = page

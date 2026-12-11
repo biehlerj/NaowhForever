@@ -7,7 +7,7 @@ local INK = { r = 0.961, g = 0.965, b = 0.973 }
 
 local S = ns.UI.ModuleSettings("raidTools", {
     enabled = F.enabled,
-    ttsOn = true, ttsVolume = 100, ttsRate = 0, countVoice = "naowh", showSpellName = true, speechOnly = false,
+    ttsOn = true, ttsRate = 0, countVoice = "naowh", showSpellName = true, speechOnly = false,
     textFont = "", textFontSize = 34, textOutline = "THICKOUTLINE", textBackground = "none",
     textColor = { r = 1, g = 0.784, b = 0.239 }, textSpacing = 4, textGrow = "down",
     textPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 180 },
@@ -23,12 +23,12 @@ local S = ns.UI.ModuleSettings("raidTools", {
     circleBackColor = { r = 0.098, g = 0.106, b = 0.114, a = 0.6 },
     circlePos = { point = "CENTER", relPoint = "CENTER", x = 220, y = 60 },
     barTextX = 0, barTextY = 0, iconTextX = 0, iconTextY = 0, circleTextX = 0, circleTextY = 0, decimals = true,
+    textDecimals = true, barDecimals = true, iconDecimals = true, circleDecimals = true,
     markerBar = F.markerBar, markerBarShow = "raid", markerBarSize = 26, markerBarSpacing = 4,
     markerBarButtons = true, markerBarPull = 10, markerBarBackground = "card",
     markerBarPos = { point = "CENTER", relPoint = "CENTER", x = -160, y = 340 },
     raidList = F.raidList, raidListOpen = "raid",
     powerBar = F.powerBar, powerPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 260 },
-    roleCheck = F.roleCheck, roleCheckDifficulty = true,
     probe = false,
 })
 
@@ -50,6 +50,7 @@ ns.RaidToolsSettings = S
 local RT = {
     Settings = S,
     PAGE = "Raid Tools/Settings",
+    LOOKS_PAGE = "Raid Tools/Reminder Looks",
     MARKERS_PAGE = "Raid Tools/Marker Bar",
     LIST_PAGE = "Raid Tools/Raid List",
     STANDALONE_ON = STANDALONE_ON,
@@ -88,9 +89,8 @@ function RT.Data()
     if type(data.alerts) ~= "table" then data.alerts = {} end
     if type(data.nextID) ~= "number" then data.nextID = 1 end
     if type(data.raidLists) ~= "table" then data.raidLists = {} end
-    if type(data.moveHidden) ~= "table" then data.moveHidden = {} end
     if type(data.probe) ~= "table" then data.probe = {} end
-    data.shared = nil
+    data.shared, data.moveHidden = nil, nil
     return data
 end
 
@@ -122,6 +122,9 @@ end
 
 local function OnLogin(self)
     self:UnregisterAllEvents()
+    if S.Raw("decimals") == false and S.Raw("textDecimals") == nil then
+        for _, kind in ipairs({ "text", "bar", "icon", "circle" }) do S.DB()[kind .. "Decimals"] = false end
+    end
     if STANDALONE_ON and GetSetting("enabled") then RT.Print(TEXT_STANDALONE) end
 end
 

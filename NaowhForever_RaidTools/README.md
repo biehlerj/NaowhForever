@@ -4,7 +4,7 @@ Boss reminders shown as text, bars, icons or circles on BigWigs or DBM bars and 
 with a sound; a marker bar with Ready Check and Pull Timer; and the Raid List, a shopping list of
 raid consumables; and the raid cooldowns: the group's cooldowns, Power Infusion and Innervate requests,
 AOE taunt alerts and the kick rotation. Its pages sit in their own RAIDING band: Reminders (a page per
-raid, All Reminders and the reminder looks) and Raid Tools (the Marker Bar, the Raid List, Raid Cooldowns,
+raid, All Reminders; Reminder Options opens first, with no Overview) and Raid Tools (the Marker Bar, the Raid List, Raid Cooldowns,
 PI & Innervate, Taunt Alerts and Interrupts). Its switches and their defaults come from `ns.FEATURES.raidTools` and, for the raid
 cooldowns, `raidCooldowns`, `raidPowerInfusion`, `raidInnervate`, `raidTaunts` and `raidInterrupts`.
 
@@ -24,17 +24,16 @@ NaowhForever_RaidTools/
   Alerts.lua                   the reminders: their saved form, the alert: line Export and Import use, and
                                which ones load for a fight (RT.Alerts)
   View/
-    Display.lua                the reminders on screen, their speech and sounds, and
-                               Size and Move with its Edit panels (RT.Display)
+    Display.lua                the reminders on screen, their speech and sounds, and their HUD Editor
+                               movers with the look panel their Settings opens (RT.Display)
     PowerBar.lua               the Encounter Power Bar: a boss fight's extra power bar for you, in raids
                                (RT.PowerBar)
-  Engine.lua                   fires a boss's reminders from BigWigs and DBM bars and messages (RT.Engine)
+  Engine.lua                   fires a boss's reminders from BigWigs and DBM bars and messages, and custom
+                               ones also from the pull, BigWigs' stages, boss casts and emotes (RT.Engine)
   Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
                                (RT.Probe)
   SpeechMute.lua               Only Speech on Dialog: mutes the game's sound files so speech has the Dialog
                                channel to itself
-  RoleCheck.lua                says your raid role once as you enter a raid, warns when it is none, and
-                               shows the raid's difficulty (RT.RoleCheck)
   Markers.lua                  the marker bar (RT.Markers)
   RaidList.lua                 the Raid List: each character's consumables, counted in bags and bank, and
                                when its window opens on its own (RT.RaidList)
@@ -51,11 +50,12 @@ NaowhForever_RaidTools/
     KickShare.lua              the leader or an assist sends the kick block to the raid
   UI/
     Widgets.lua                the Raids page's sizes and pieces built from Naowh Forever's own (RT.UI)
-    MoveBar.lua                the bar across the top during Size and Move: kinds to show, Save and Exit
+    TimesList.lua              the editor's list of trigger times
     Editor.lua                 the reminder editor (RT.Editor)
     RaidsPage.lua              the raid pages and All Reminders (ns.BuildRaidToolsTab)
     RaidListWindow.lua         the Raid List window (/nf raidlist)
-    SettingsPage.lua           the settings cards: speech and looks, the marker bar, the Raid List
+    SettingsPage.lua           the settings cards: placing, speech, the marker bar, the Raid List, and the
+                               reminder looks (`RT.LOOKS_PAGE`, on no options page; the HUD Editor opens them)
     CooldownsPage.lua          the raid cooldowns' settings cards and the kick block editor
   README.md                    this file
 ```
@@ -87,8 +87,12 @@ NaowhForever_RaidTools/
   DBM bars by timer ID, so a spell's cast and cooldown timers count apart. A bar stopped or paused drops what was
   still waiting from it, and the same reminder firing again replaces it. Sound or speech plays Play Sound After
   seconds after the reminder comes up.
+- Reminders made on an ability fire only on the boss mod. Ones made with + Reminder (`custom`, and any saved
+  before that flag with no spell) may also fire on the pull, a boss cast (counted once from its start or, for
+  an instant one, as it succeeds), or a boss emote or yell. Pull times count from their phase's start: phase 1
+  is the pull, later ones start on `BigWigs_SetStage`. The others come up their times after the event.
 - The game plays text-to-speech only on its Dialog channel, so speech is as loud as the Dialog volume allows;
-  Speech has a slider for the game's own `Sound_DialogVolume`. Only Speech on Dialog mutes every sound file ID up
+  Speech's one Volume slider is the game's own `Sound_DialogVolume`, and speech itself is sent at full volume. Only Speech on Dialog mutes every sound file ID up
   to 9,000,000 (Forever's highest is about 8.55 million) with `MuteSoundFile`, lowest first, about a millisecond's
   worth each frame, except the ping sounds and the files of the sound kits Raid Tools plays. Sounds played from
   addon files are not file IDs and still play. A mute lasts until the client closes, so the count done is saved
@@ -96,9 +100,9 @@ NaowhForever_RaidTools/
   what Mute Sounds silences, but not what other addons muted.
 - Naowh's presets are gone. Reminders they put in a player's list (any key in the old `raidTools.presets`,
   or a key starting `Naowh#`, the log-fitted test-build ones) are removed once on load, changed or not.
-  Older reminders become boss mod ones: a boss cast reminder fires on its spell's message, the rest on its
-  bar, and a pull reminder comes up as early before the ability as it did. Their pull times, phases, emote
-  text, glows, taunt and list icons, debuff sounds, TTS At and Stay Up After are dropped.
+  Older ability reminders become boss mod ones: a boss cast reminder fires on its spell's message, the rest on
+  its bar, and a pull reminder comes up as early before the ability as it did. Per-phase times, glows, taunt and
+  list icons, debuff sounds, TTS At and Stay Up After are dropped.
 - The separate addon this replaces (`ForeverRaidTools`) keeps the module off while it is enabled,
   asked by enable state as it loads, since it may load before or after this one. Its saved
   reminders do not move over: Export them there and Import them here.
@@ -106,23 +110,16 @@ NaowhForever_RaidTools/
   ID and name, yells, emotes, boss casts and timeline events are saved with their time from the pull
   (`raidTools.probe`, the newest 3000 lines), to set reminder times and fill in `Data/Raids.lua`. It
   listens to nothing while off, and to the fight's events only between `ENCOUNTER_START` and `ENCOUNTER_END`.
-- The reminders are placed in their own Size and Move, not the HUD Editor, so the boss reminders stay
-  apart from the interface's elements; the Marker Bar is an element and stays in the HUD Editor. Size
-  and Move puts the options window away and brings it back on Save and Exit, and a boss pull ends it
-  without bringing the window back. The kinds hidden on its bar are saved in `raidTools.moveHidden`.
+- The text, bar, icon and circle reminders and the Encounter Power Bar are HUD Editor elements, with sample
+  reminders looping while it is open. A reminder mover's Settings opens its look card in a panel beside it,
+  so size and look are changed in place; the look cards are on no options page. A boss pull stops the samples.
 - The Encounter Power Bar is the game's alternate power (`Enum.PowerType.Alternate`) shown while
   `GetUnitPowerBarInfo("player")` returns a bar in a raid instance, from `UNIT_POWER_BAR_SHOW` to
   `UNIT_POWER_BAR_HIDE`; it listens to the player's power only while that bar is up. `UnitPower` and
   `UnitPowerMax` can return secrets when unit power is restricted, so they are never compared or added:
   they go straight to the StatusBar's `SetMinMaxValues` and `SetValue` and the text's
   `SetFormattedText`, which all accept secrets. It takes the Bar Reminders' look and has its own spot in
-  Size and Move (`powerPos`). It and the Raid Role Check have their own switches (`powerBar`,
-  `roleCheck`), on by default, since each does nothing outside a raid.
-- The Raid Role Check runs on `PLAYER_ENTERING_WORLD`: arriving in a raid instance from outside one is a
-  zone-in, and a reload inside one is not. It skips players not in a group, and a role of `NONE`
-  also shows as a text reminder for 8 seconds with the raid warning sound. On the same zone-in, in a group
-  or not, `roleCheckDifficulty` (on by default) shows `GetInstanceInfo`'s difficulty name as a text
-  reminder for 8 seconds, without a sound.
+  the HUD Editor (`powerPos`). Its switch (`powerBar`) is on by default, since it does nothing outside a raid.
 - The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
   first list is a preset for its class and role. Opened at a day and time, it opens once per day,
   checked every 30 seconds only while that option is picked.

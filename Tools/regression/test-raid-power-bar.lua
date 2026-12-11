@@ -1,7 +1,7 @@
--- Run with Lua 5.1 from the repository root: Raid Tools' Encounter Power Bar and Raid Role Check. Off, neither
--- listens to anything; the bar shows on UNIT_POWER_BAR_SHOW in a raid, follows the power and hides on
--- UNIT_POWER_BAR_HIDE, and its Size and Move handle follows its switch; the role check speaks once per zone-in
--- to a raid and warns when the role is NONE, and shows the raid's difficulty on that zone-in.
+-- Run with Lua 5.1 from the repository root: Raid Tools' Encounter Power Bar and the reminders' HUD Editor
+-- movers. Off, the bar listens to nothing; it shows on UNIT_POWER_BAR_SHOW in a raid, follows the power and
+-- hides on UNIT_POWER_BAR_HIDE. The HUD Editor shows a mover for each kind of reminder and the power bar (that
+-- one following its switch), and a reminder mover's Settings opens its look card beside it.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -32,7 +32,7 @@ function Widget:CreateTexture() return NewWidget(self) end
 function Widget:CreateFontString() return NewWidget(self) end
 
 local function Fixture(settings, realDisplay)
-    local saved, frames, printed, shown, sounds, fonts = {}, {}, {}, {}, {}, {}
+    local saved, frames, printed, shown, sounds, movers, rendered = {}, {}, {}, {}, {}, {}, {}
     for k, v in pairs(settings or {}) do saved[k] = v end
     local world = { instanceType = "raid", role = "DAMAGER", power = 40, max = 100, difficulty = "25 Player (Heroic)" }
     local env = setmetatable({}, { __index = _G })
@@ -64,7 +64,8 @@ local function Fixture(settings, realDisplay)
         for k, v in pairs(defaults) do
             if saved[k] == nil then saved[k] = v end
         end
-        return { Get = function(k) return saved[k] end, Set = function(k, v) saved[k] = v end }
+        return { Get = function(k) return saved[k] end, Set = function(k, v) saved[k] = v end,
+            Raw = function(k) return saved[k] end, DB = function() return saved end }
     end }
     env.hooksecurefunc = function(t, key, hook)
         local original = t[key]
@@ -86,33 +87,40 @@ local function Fixture(settings, realDisplay)
     if realDisplay then
         env.UIParent = NewWidget()
         env.C_Timer = { NewTicker = function() return { Cancel = none } end }
+        env.GetTime = function() return 100 end
+        env.C_Spell = { GetSpellName = function() return "Spell" end, GetSpellTexture = function() return 1 end }
         ns.THEME = { bg = { r = 0, g = 0, b = 0 }, accent = { r = 0, g = 0, b = 1 } }
         ns.MEDIA = ""
         ns.Shared = { Parts = { HudBackdrop = function() return NewWidget() end, HudFont = none }, Settings = {} }
-        ns.UI.TexturePath = none
-        ns.UI.CenterPosition = none
-        ns.Solid = function() return NewWidget() end
-        ns.Border = none
-        ns.Font = function(parent)
-            local font = NewWidget(parent)
-            fonts[#fonts + 1] = font
-            return font
+        ns.Shared.Parts.SidePanel = function()
+            local panel = NewWidget()
+            panel.title, panel.view = NewWidget(), NewWidget()
+            return panel
         end
-        ns.Button = function() return NewWidget() end
-        ns.StashOptionsWindow = function() return false end
-        ns.SetAnchorGridShown = none
-        ns.IsUnlockModeActive = function() return false end
-        RT.Data().moveHidden = { Text = true, Bar = true, Icon = true, Circle = true }
+        ns.Shared.Settings.Render = function(_, page, _, only)
+            rendered[#rendered + 1] = { page = page, only = only }
+            return 0
+        end
+        ns.UI.TexturePath = none
+        ns.Border = none
+        ns.UI.CONTENT_PAD = 0
+        ns.UI.AttachMover = function(frame, label, onMoved, page, feature)
+            local mover = NewWidget(frame)
+            mover.label, mover.onMoved, mover.page, mover.feature = label, onMoved, page, feature
+            movers[label] = mover
+            return mover
+        end
+        ns.UI.SetMoverSettings = function(mover, open) mover.open = open end
+        ns.ShowUnlockMode, ns.HideUnlockMode = none, none
         Load({ "NaowhForever_RaidTools/View/Display.lua" }, env)
     else
         RT.Display = {
             PowerBar = function() return bar end,
             IsUnlocked = function() return world.unlocked == true end,
-            KindShown = function() return true end,
             Show = function(reminder, duration) shown[#shown + 1] = { text = reminder.text, duration = duration } end,
         }
     end
-    Load({ "NaowhForever_RaidTools/View/PowerBar.lua", "NaowhForever_RaidTools/RoleCheck.lua" }, env)
+    Load({ "NaowhForever_RaidTools/View/PowerBar.lua" }, env)
     for i = 1, #frames do
         local f = frames[i]
         if f.events.PLAYER_LOGIN then f.script(f, "PLAYER_LOGIN") end
@@ -127,32 +135,23 @@ local function Fixture(settings, realDisplay)
             if f.events[event] and event ~= "PLAYER_LOGIN" then f.script(f, event, ...) end
         end
     end
-    local function Handle(label)
-        for _, font in ipairs(fonts) do
-            if font.text == label then return font.parent end
-        end
-    end
-    return { RT = RT, world = world, bar = bar, printed = printed, shown = shown, sounds = sounds,
-        Listening = Listening, Fire = Fire, Handle = Handle }
+    return { RT = RT, ns = ns, world = world, bar = bar, printed = printed, shown = shown, sounds = sounds,
+        movers = movers, rendered = rendered, Listening = Listening, Fire = Fire }
 end
 
 -- Off, nothing listens
 do
     local f = Fixture({ enabled = false })
-    Check(not f.Listening("UNIT_POWER_BAR_SHOW") and not f.Listening("PLAYER_ENTERING_WORLD"),
-        "with Raid Tools off, neither feature registers an event")
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    Check(#f.printed == 0 and not f.bar.shown, "and nothing is said or shown")
-    f = Fixture({ powerBar = false, roleCheck = false })
-    Check(not f.Listening("UNIT_POWER_BAR_SHOW") and not f.Listening("PLAYER_ENTERING_WORLD"),
-        "with both switches off, nothing is registered either")
+    Check(not f.Listening("UNIT_POWER_BAR_SHOW"), "with Raid Tools off, the power bar registers no event")
+    Check(not f.bar.shown, "and nothing is shown")
+    f = Fixture({ powerBar = false })
+    Check(not f.Listening("UNIT_POWER_BAR_SHOW"), "with its switch off, nothing is registered either")
 end
 
 -- Defaults
 do
     local f = Fixture()
-    Check(f.RT.Settings.Get("powerBar") == true and f.RT.Settings.Get("roleCheck") == true,
-        "both are on by default while Raid Tools is on")
+    Check(f.RT.Settings.Get("powerBar") == true, "the power bar is on by default while Raid Tools is on")
     Check(f.Listening("UNIT_POWER_BAR_SHOW") == "player" and f.Listening("UNIT_POWER_BAR_HIDE") == "player",
         "the power bar listens for the player's bar only")
     Check(not f.Listening("UNIT_POWER_UPDATE"), "and not for power until a bar is up")
@@ -186,78 +185,29 @@ do
         "turned off, it hides and stops listening")
 end
 
--- Size and Move follows the switch
+-- The HUD Editor's movers
 do
     local f = Fixture(nil, true)
-    f.RT.Display.Unlock()
-    local handle = f.Handle("Encounter Power Bar")
-    Check(handle and handle.shown, "placing the reminders shows the power bar's handle")
+    f.ns.ShowUnlockMode()
+    local power, text = f.movers["Encounter Power Bar"], f.movers["Text Reminders"]
+    Check(power and power.shown and text and text.shown and f.movers["Bar Reminders"].shown
+        and f.movers["Icon Reminders"].shown and f.movers["Circle Reminders"].shown,
+        "the HUD Editor shows a mover for each kind of reminder and the power bar")
+    Check(f.RT.Display.IsUnlocked(), "and runs the sample reminders")
     f.RT.Settings.Set("powerBar", false)
-    Check(not handle.shown, "turning the power bar off while placing hides its handle")
+    Check(not power.shown and text.shown, "turning the power bar off in the HUD Editor hides only its mover")
     f.RT.Settings.Set("powerBar", true)
-    Check(handle.shown, "and turning it back on brings the handle back")
-    f.RT.Display.Lock()
-    Check(not handle.shown, "leaving Size and Move hides it")
+    Check(power.shown, "and turning it back on brings the mover back")
+    Check(power.page == f.RT.PAGE and power.feature == f.RT.PAGE .. ":power" and rawget(power, "open") == nil,
+        "the power bar's Settings goes to its card")
+    text.open()
+    local r = f.rendered[#f.rendered]
+    Check(text.page == f.RT.PAGE and r.page == f.RT.LOOKS_PAGE and r.only.cards[f.RT.LOOKS_PAGE .. ":text"],
+        "a reminder mover's Settings opens its look card beside it")
+    text.onMoved({ point = "CENTER", relPoint = "CENTER", x = 12, y = 34 })
+    Check(f.RT.Settings.Get("textPos").x == 12, "moving it saves its spot")
+    f.ns.HideUnlockMode()
+    Check(not power.shown and not text.shown and not f.RT.Display.IsUnlocked(), "leaving the HUD Editor hides them")
 end
 
--- The role check
-do
-    local f = Fixture({ roleCheckDifficulty = false })
-    f.Fire("PLAYER_ENTERING_WORLD", true, false)
-    Check(#f.printed == 1 and f.printed[1]:find("Your raid role is Damage.", 1, true), "entering a raid says your role")
-    Check(#f.shown == 0 and #f.sounds == 0, "with no warning when you have one")
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    Check(#f.printed == 1, "once per zone-in")
-    f.world.instanceType = "none"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    Check(#f.printed == 1, "leaving says nothing")
-    f.world.instanceType, f.world.role = "raid", "NONE"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    Check(#f.printed == 2 and f.printed[2]:find("You have no raid role", 1, true), "entering again with no role warns")
-    Check(#f.shown == 1 and f.shown[1].text:find("You have no raid role", 1, true) and #f.sounds == 1,
-        "on screen and with a sound")
-    f.world.instanceType = "none"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    f.world.instanceType = "raid"
-    f.Fire("PLAYER_ENTERING_WORLD", false, true)
-    Check(#f.printed == 2, "a reload inside a raid is not a zone-in")
-    f.RT.Settings.Set("roleCheck", false)
-    f.world.instanceType = "none"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    f.world.instanceType = "raid"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    Check(#f.printed == 2 and #f.shown == 1, "turned off, it says nothing")
-end
-
--- The raid difficulty
-do
-    local f = Fixture()
-    Check(f.RT.Settings.Get("roleCheckDifficulty") == true, "the difficulty is shown by default")
-    f.Fire("PLAYER_ENTERING_WORLD", true, false)
-    Check(#f.printed == 2 and f.printed[2]:find("Raid difficulty: 25 Player (Heroic)", 1, true),
-        "entering a raid says its difficulty after your role")
-    Check(#f.shown == 1 and f.shown[1].text == "Raid difficulty: 25 Player (Heroic)" and #f.sounds == 0,
-        "on screen, with no sound")
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    Check(#f.shown == 1, "once per zone-in")
-    f.world.instanceType = "none"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    f.world.instanceType = "raid"
-    f.Fire("PLAYER_ENTERING_WORLD", false, true)
-    Check(#f.shown == 1, "not on a reload inside a raid")
-    f.RT.Settings.Set("roleCheckDifficulty", false)
-    f.world.instanceType = "none"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    f.world.instanceType = "raid"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    Check(#f.printed == 3 and #f.shown == 1, "with Show Raid Difficulty off, only the role is said")
-    f.RT.Settings.Set("roleCheckDifficulty", true)
-    f.RT.Settings.Set("roleCheck", false)
-    f.world.instanceType = "none"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    f.world.instanceType = "raid"
-    f.Fire("PLAYER_ENTERING_WORLD", false, false)
-    Check(#f.printed == 3 and #f.shown == 1, "with the role check off, the difficulty is not shown either")
-end
-
-print(("test-raid-power-role: %d checks passed"):format(checks))
+print(("test-raid-power-bar: %d checks passed"):format(checks))

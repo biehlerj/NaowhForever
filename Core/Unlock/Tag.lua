@@ -31,6 +31,7 @@ local TEXT_ANCHORED = ns.L("Anchored to %s. Lets go of it; it stays where it is.
 local TEXT_ANCHOR_HELP = ns.L("Click another element to anchor to. It then moves with that element.")
 local TEXT_CENTER, TEXT_CENTER_HELP = ns.L("Center"), ns.L("Moves it to the middle of the screen, left to right.")
 local TEXT_SETTINGS, TEXT_SETTINGS_HELP = ns.L("Settings"), ns.L("Opens its settings and leaves the HUD Editor.")
+local TEXT_SETTINGS_BESIDE_HELP = ns.L("Opens its settings beside it.")
 local TEXT_SIDE, TEXT_GAP = ns.L("Side"), ns.L("Gap")
 local TEXT_SIDE_HELP = ns.L("Sits off this side of what it is anchored to, keeping the gap.")
 
@@ -46,6 +47,7 @@ local function OpenPage(page, feature)
 end
 
 local function OpenSettings(item, owner)
+    if item.openSettings then return item.openSettings() end
     local choices = item.choices
     if not (choices and #choices > 1) then return OpenPage(item.page, item.feature) end
     ns.ContextMenu(owner, function(_, root)
@@ -352,6 +354,7 @@ local function ShowTag()
         LayoutTag(tag, item, above, anchored, height)
     end
     tag:Show()
+    tag.settings._tipBody = item.openSettings and TEXT_SETTINGS_BESIDE_HELP or TEXT_SETTINGS_HELP
     SetBox(tag.x, x)
     SetBox(tag.y, y)
     if not item.ownAnchor then PaintAnchor(tag.anchor, item) end

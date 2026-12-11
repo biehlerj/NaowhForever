@@ -1,4 +1,4 @@
--- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, the fight probe, the marker bar and the Raid List.
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, speech, the Encounter Power Bar, the fight probe, the marker bar, the Raid List, and the four reminder looks the HUD Editor opens.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -17,7 +17,6 @@ local BAR_WIDTH_RANGE, BAR_HEIGHT_RANGE = { 120, 600, 1 }, { 14, 60, 1 }
 local ICON_RANGE, CIRCLE_RANGE = { 24, 128, 1 }, { 32, 160, 1 }
 local MARKER_RANGE, MARKER_SPACING_RANGE = { 16, 48, 1 }, { 0, 16, 1 }
 local PULL_RANGE = { 3, 30, 1 }
-local X_RANGE, Y_RANGE = { -2600, 2600, 1 }, { -900, 900, 1 }
 local TEXT_OFFSET_RANGE = { -100, 100, 1 }
 local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } }
 local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
@@ -28,9 +27,9 @@ local DIALOG_CVAR = "Sound_DialogVolume"
 local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
-local NEEDS_POWER, NEEDS_ROLE = "Needs Encounter Power Bar", "Needs Raid Role Check"
-local ORDER = { move = 5, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, power = 52,
-    roleCheck = 55, probe = 60 }
+local NEEDS_POWER = "Needs Encounter Power Bar"
+local TEXT_HUD = "HUD Editor"
+local ORDER = { move = 5, speech = 10, power = 52, probe = 60 }
 
 local function On() return RT.On() end
 local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
@@ -39,16 +38,9 @@ local function TextLook(prefix, needs, why)
     return Look(prefix, { text = true, size = SIZE_RANGE, needs = needs or On, why = why or OFF })
 end
 
-local function Offset(prefix, axis, needs, why)
-    local key = prefix .. "Pos"
-    return { key = key, field = axis, label = axis == "x" and "X Offset" or "Y Offset",
-        slider = axis == "x" and X_RANGE or Y_RANGE, needs = needs or On, why = why or OFF,
-        get = function() return math.floor(S.Get(key)[axis] + 0.5) end,
-        set = function(v)
-            local pos = CopyTable(S.Get(key))
-            pos[axis] = v
-            S.Set(key, pos)
-        end }
+local function Decimals(prefix, needs, why)
+    return { key = prefix .. "Decimals", label = "Tenths of a Second", toggle = true, needs = needs or On,
+        why = why or OFF, help = "Countdowns under 3 seconds show tenths, like 2.4." }
 end
 
 local function DialogVolume()
@@ -62,14 +54,15 @@ end
 if not RT.STANDALONE_ON then
     local page = Settings.Page(RT.PAGE, S)
 
+    local looks = Settings.Page(RT.LOOKS_PAGE, S)
+
     page:Card({
-        id = "move", name = "Size and Move", order = ORDER.move,
-        help = "Places the reminders on screen, apart from the HUD Editor.",
+        id = "move", name = "Place and Size", order = ORDER.move,
+        help = "Text, bar, icon and circle reminders are moved in the HUD Editor. Click one there, then "
+            .. "Settings, to change its size and look.",
         rows = {
-            { label = "Place the Reminders", buttonText = "Move", button = function() RT.Display.Unlock() end,
+            { label = "Place the Reminders", buttonText = TEXT_HUD, button = function() ns.ShowUnlockMode() end,
               needs = On, why = OFF },
-            { key = "decimals", label = "Tenths of a Second", toggle = true, needs = On, why = OFF,
-              help = "Countdowns under 3 seconds show tenths, like 2.4. Also used by Taunt Alerts." },
         },
     })
 
@@ -77,11 +70,10 @@ if not RT.STANDALONE_ON then
         id = "speech", name = "Speech", order = ORDER.speech, switch = "ttsOn",
         help = "Reminders set to TTS read their words aloud as they come up.",
         rows = {
-            { key = "ttsVolume", label = "Volume", slider = VOLUME_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
-            { key = "ttsRate", label = "Speed", slider = RATE_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
-            { label = "Game Dialog Volume", slider = VOLUME_RANGE, get = DialogVolume, set = SetDialogVolume,
+            { label = "Volume", slider = VOLUME_RANGE, get = DialogVolume, set = SetDialogVolume,
               needs = Needs("ttsOn"), why = "Needs Speech",
-              help = "The game plays speech on its Dialog channel, so this is how loud it can get. Same as Dialog in the game's Sound settings." },
+              help = "Speech plays on the game's Dialog channel, so this is Dialog in the game's Sound settings." },
+            { key = "ttsRate", label = "Speed", slider = RATE_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
             { key = "speechOnly", label = "Only Speech on Dialog", toggle = true, needs = Needs("ttsOn"), why = "Needs Speech",
               help = "Mutes the game's own sound files (voices, music, effects) so the Dialog channel carries only speech, "
                   .. "pings, the raid warning and ready check, and sounds from addon files; then turn Dialog up. "
@@ -94,24 +86,22 @@ if not RT.STANDALONE_ON then
         },
     })
 
-    page:Card({
-        id = "text", name = "Text Reminders", order = ORDER.text,
-        help = "Reminders shown as words in the middle of the screen. Place them with Size and Move.",
+    looks:Card({
+        id = "text", name = "Text Reminders",
+        help = "Reminders shown as words in the middle of the screen.",
         rows = {
             { key = "textColor", label = "Color", colour = true, needs = On, why = OFF },
             { key = "textSpacing", label = "Spacing", slider = SPACING_RANGE, needs = On, why = OFF },
             { key = "textGrow", label = "Grow", choice = GROW_LIST, needs = On, why = OFF },
+            Decimals("text"),
             TextLook("text"),
             Look("text", { background = "card", needs = On, why = OFF }),
-            Group("Position"),
-            Offset("text", "x"),
-            Offset("text", "y"),
         },
     })
 
-    page:Card({
-        id = "bar", name = "Bar Reminders", order = ORDER.bar,
-        help = "Reminders shown as bars that empty as the moment comes. Place them with Size and Move.",
+    looks:Card({
+        id = "bar", name = "Bar Reminders",
+        help = "Reminders shown as bars that empty as the moment comes.",
         rows = {
             Group("Size"),
             { key = "barWidth", label = "Width", slider = BAR_WIDTH_RANGE, needs = On, why = OFF },
@@ -121,19 +111,17 @@ if not RT.STANDALONE_ON then
             { key = "barColor", label = "Bar Color", colour = true, needs = On, why = OFF },
             { key = "barTextColor", label = "Text Color", colour = true, needs = On, why = OFF },
             { key = "barBackColor", label = "Background", colour = "alpha", needs = On, why = OFF },
+            Decimals("bar"),
             TextLook("bar"),
             { key = "barTextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
             { key = "barTextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
             Look("bar", { bar = "Naowh Gradient", needs = On, why = OFF }),
-            Group("Position"),
-            Offset("bar", "x"),
-            Offset("bar", "y"),
         },
     })
 
-    page:Card({
-        id = "icon", name = "Icon Reminders", order = ORDER.icon,
-        help = "Reminders shown as the spell's icon with a cooldown swipe. Place them with Size and Move.",
+    looks:Card({
+        id = "icon", name = "Icon Reminders",
+        help = "Reminders shown as the spell's icon with a cooldown swipe.",
         rows = {
             Group("Size"),
             { key = "iconSize", label = "Size", slider = ICON_RANGE, needs = On, why = OFF },
@@ -143,18 +131,16 @@ if not RT.STANDALONE_ON then
             { key = "iconSwipe", label = "Show Swipe", toggle = true, needs = On, why = OFF },
             { key = "iconTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("iconTimer"),
               why = "Needs Show Timer" },
+            Decimals("icon", Needs("iconTimer"), "Needs Show Timer"),
             TextLook("icon"),
             { key = "iconTextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
             { key = "iconTextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
-            Group("Position"),
-            Offset("icon", "x"),
-            Offset("icon", "y"),
         },
     })
 
-    page:Card({
-        id = "circle", name = "Circle Reminders", order = ORDER.circle,
-        help = "Reminders shown as a ring that fills as the moment comes. Place them with Size and Move.",
+    looks:Card({
+        id = "circle", name = "Circle Reminders",
+        help = "Reminders shown as a ring that fills as the moment comes.",
         rows = {
             Group("Size"),
             { key = "circleSize", label = "Size", slider = CIRCLE_RANGE, needs = On, why = OFF },
@@ -166,35 +152,19 @@ if not RT.STANDALONE_ON then
             { key = "circleTimer", label = "Show Timer", toggle = true, needs = On, why = OFF },
             { key = "circleTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("circleTimer"),
               why = "Needs Show Timer" },
+            Decimals("circle", Needs("circleTimer"), "Needs Show Timer"),
             TextLook("circle"),
             { key = "circleTextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
             { key = "circleTextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
-            Group("Position"),
-            Offset("circle", "x"),
-            Offset("circle", "y"),
         },
     })
 
     page:Card({
         id = "power", name = "Encounter Power Bar", order = ORDER.power, switch = "powerBar",
-        help = "In raids, shows a boss fight's extra power bar as a bar you can move, in the Bar Reminders' look.",
+        help = "In raids, shows a boss fight's extra power bar in the Bar Reminders' look.",
         rows = {
-            { label = "Place the Bar", buttonText = "Move", button = function() RT.Display.Unlock() end,
+            { label = "Place the Bar", buttonText = TEXT_HUD, button = function() ns.ShowUnlockMode() end,
               needs = Needs("powerBar"), why = NEEDS_POWER },
-            Group("Position"),
-            Offset("power", "x"),
-            Offset("power", "y"),
-        },
-    })
-
-    page:Card({
-        id = "roleCheck", name = "Raid Role Check", order = ORDER.roleCheck, switch = "roleCheck",
-        help = "Says your raid role and shows the raid's difficulty as you enter a raid, and warns you when you have no role.",
-        rows = {
-            { label = "Check Your Role", buttonText = "Check", button = function() RT.RoleCheck.Say() end,
-              needs = Needs("roleCheck"), why = NEEDS_ROLE },
-            { key = "roleCheckDifficulty", label = "Show Raid Difficulty", toggle = true, needs = Needs("roleCheck"),
-              why = NEEDS_ROLE, help = "Shows the raid's difficulty on screen as you enter a raid." },
         },
     })
 

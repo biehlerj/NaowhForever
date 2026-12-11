@@ -1,4 +1,4 @@
--- PowerBar.lua: the Encounter Power Bar, a boss fight's extra power bar for the player shown as a bar placed in Size and Move, in raids only (RT.PowerBar).
+-- PowerBar.lua: the Encounter Power Bar, a boss fight's extra power bar for the player shown as a bar placed in the HUD Editor, in raids only (RT.PowerBar).
 local ns = _G.NaowhForever
 
 local UnitPower, UnitPowerMax = UnitPower, UnitPowerMax
@@ -45,7 +45,7 @@ end
 
 function PowerBar.Refresh()
     local info = On() and RT.InRaidInstance() and GetUnitPowerBarInfo(UNIT)
-    local preview = On() and Display.IsUnlocked() and Display.KindShown("Power")
+    local preview = On() and Display.IsUnlocked()
     Listen(info and not preview)
     if preview then
         Draw()

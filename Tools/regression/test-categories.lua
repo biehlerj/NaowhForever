@@ -59,7 +59,12 @@ end
 local drawn, moduleCards, total = {}, {}, 0
 for _, cat in ipairs(O.CATEGORIES) do
     Check(#cat.pages >= 2 and #cat.pages <= 6, cat.name .. ": two to six pages")
-    Check(cat.tabs[1].overview and #cat.tabs == #cat.pages + 1, cat.name .. ": an Overview first, then its pages")
+    if cat.noOverview then
+        Check(cat.tabs[1] == cat.pages[1] and cat.overview == cat.pages[1] and #cat.tabs == #cat.pages,
+            cat.name .. ": no Overview; its first page opens first")
+    else
+        Check(cat.tabs[1].overview and #cat.tabs == #cat.pages + 1, cat.name .. ": an Overview first, then its pages")
+    end
     if cat.module then
         moduleCards[cat.module] = 1
         Check(Compose(cat.overview)[1].uid == cat.module, cat.name .. ": its module's switch heads the Overview")

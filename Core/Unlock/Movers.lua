@@ -149,6 +149,10 @@ function UI.SetMoverChoices(mover, choices)
     mover._placement.choices = choices
 end
 
+function UI.SetMoverSettings(mover, open)
+    mover._placement.openSettings = open
+end
+
 function UI.SetMoverFollows(mover, follows)
     mover._placement.follows = follows
 end

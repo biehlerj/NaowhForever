@@ -208,7 +208,7 @@ end
 function ns.HideUnlockMode(windowClosing)
     configActive = false
     UI.EndMoverMode()
-    ns.SetAnchorGridShown(ns.RaidTools ~= nil and ns.RaidTools.Display.IsUnlocked())
+    ns.SetAnchorGridShown(false)
     if configToolbar then configToolbar:Hide() end
     ShowPanel(false)
     if reopenWindowOnExit then

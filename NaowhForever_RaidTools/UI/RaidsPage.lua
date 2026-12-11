@@ -35,6 +35,7 @@ local TEXT_NO_ABILITIES = "No abilities known for this boss yet. Press + Reminde
 local TEXT_ADD, TEXT_CUSTOM = "+", "+ Reminder"
 local TEXT_ABILITY = "Spell %d"
 local TEXT_ON_BAR, TEXT_ON_MESSAGE = "  on bar %s", "  on message %s"
+local TEXT_ON = { pull = "  on pull %s", cast = "  on cast %s", emote = "  on emote" }
 local TEXT_ADD_HELP = "+ makes a new reminder for this ability. Click a reminder under it to edit it, right-click it for more."
 local TEXT_GROUP_HELP = "Tick to turn the whole group on or off."
 local TEXT_PICK = "No boss reminders yet. Press Create to make one, or pick a raid on the left."
@@ -53,7 +54,7 @@ local MENU = {
     text = { duplicate = "Duplicate", copy = "Copy %s", paste = "Paste %s", ungroup = "Remove from group",
         delete = "Delete" },
     order = { "Trigger", "Display", "Sound", "Load" },
-    Trigger = { "trigger", "casts", "modKey", "barLeft", "lead" },
+    Trigger = { "trigger", "casts", "modKey", "barLeft", "lead", "phases", "times", "castID", "emote" },
     Display = { "type", "hideTimer", "hideSwipe", "ticks", "barIcon", "colour", "ink" },
     Sound = { "tts", "say", "soundAfter", "countdown", "sound" },
     Load = { "roles", "classes", "specs", "names" },
@@ -111,6 +112,7 @@ local function AlertMenu(owner, alert)
         if copied then
             root:CreateButton(MENU.text.paste:format(copied.section), function()
                 for _, key in ipairs(MENU[copied.section]) do alert[key] = Copy(copied.values[key]) end
+                Alerts.Upgrade(alert)
                 Changed()
             end)
         end
@@ -203,6 +205,8 @@ local function NewReminder(b, spellID)
         alert.spellID = spellID
         alert.name = C_Spell.GetSpellName(spellID) or TEXT_ABILITY:format(spellID)
         if tContains(b.messageOnly or {}, spellID) then alert.trigger = "message" end
+    else
+        alert.custom = true
     end
     selected = Alerts.Add(alert)
     Render()
@@ -258,6 +262,9 @@ local function PlaceName(row, after)
 end
 
 local function TriggerText(alert)
+    if alert.trigger == "pull" then return TEXT_ON.pull:format(Alerts.TimesText(alert.times)) end
+    if alert.trigger == "cast" then return TEXT_ON.cast:format(alert.castID) end
+    if TEXT_ON[alert.trigger] then return TEXT_ON[alert.trigger] end
     if alert.modKey == "" then return "" end
     return (alert.trigger == "bar" and TEXT_ON_BAR or TEXT_ON_MESSAGE):format(alert.modKey)
 end
@@ -497,7 +504,9 @@ local function BuildLeft()
     searchBox:SetScript("OnTextChanged", function() Render() end)
     local create = W.Button(allPane, TEXT_CREATE, true, function()
         Editor.Flush()
-        selected = Alerts.Add(Alerts.New())
+        local alert = Alerts.New()
+        alert.custom = true
+        selected = Alerts.Add(alert)
         Render()
     end)
     create:SetPoint("BOTTOMLEFT", PAD, PAD)
