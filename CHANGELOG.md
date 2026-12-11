@@ -27,6 +27,8 @@
 - Raid Tools: Raid List items you don't carry no longer show as "Item 12451" instead of their name.
 - Raid Tools: reminders set to grow up no longer cover their mover while placing them; the mover sits
   below them instead.
+- Dungeon Journal: a dungeon's map on the world map opens again on the floor you last looked at,
+  instead of going back to the first floor each time you press M.
 
 ## 1.9.5
 

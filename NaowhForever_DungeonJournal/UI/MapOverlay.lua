@@ -111,7 +111,8 @@ function J.ShowMapOnWorldMap(dungeon)
     if not overlay then BuildOverlay() end
     local same = overlay:IsShown() and overlayView.dungeon == dungeon
     local reopened = not same and fresh and overlayView.dungeon == dungeon
-    local keep, floor = same and overlayView.picked or nil, same and overlayView.floor or nil
+    local keep = same and overlayView.picked or nil
+    local floor = overlayView.dungeon == dungeon and overlayView.floor or nil
     overlayView:Open(dungeon)
     overlayView.picked = keep
     if floor and overlayView:FloorAt(floor) then overlayView.floor = floor end
