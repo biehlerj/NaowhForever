@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.6
 
 ### Added
 - Raid Tools: Boss Bars draw the game's boss timeline as bars in raids, and a bar moves to a bigger
@@ -36,6 +36,19 @@
 - Raid Tools: Boss Debuffs on Me shows icons for the boss debuffs on you in raids, and Tank Debuffs shows
   a tank the boss debuffs on themselves and the other tanks side by side, to see when to swap; both are
   off until turned on and placed with Size and Move (/nf raid, Raid Tools, Boss Debuffs).
+- Raid Tools: the Hyjal Summit and The Barrow Deeps boss cards show a portrait of each boss (/nf
+  raid, Raids).
+- Raid Tools: the Time-Lost Battalion card shows a portrait too (/nf raid, Raids, Hyjal Summit).
+- Raid Cooldowns - track the group's raid cooldowns, with per-class spell picks (/nf, Raid
+  Cooldowns, Cooldown List)
+- Power Infusion and Innervate request popups and macros (/nf, Raid Cooldowns, PI & Innervate)
+- AOE taunt countdown alerts (/nf, Raid Cooldowns, Taunt Alerts)
+- Interrupt rotation box from a note block, with cast bar, sound and practice mode (/nf, Raid
+  Cooldowns, Interrupts)
+- Text X and Y offsets for Bar, Icon and Circle reminders (/nf, Raid Tools, Bar, Icon or Circle
+  Reminders)
+- Tenths of a Second toggle to show reminder and taunt countdowns in whole seconds (/nf, Raid Tools,
+  Size and Move)
 
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists
@@ -46,6 +59,10 @@
   the abilities they cast in logged pulls, so their reminders can be made from them, and every Barrow
   Deeps boss now has its encounter ID, so its reminders fire in any game language (/nf raid, Raids,
   The Barrow Deeps).
+- the reminder editor no longer has a Group field or a Boss Cast trigger, says TTS instead of Speak,
+  and stays on the open tab (/nf, Raid Tools, Raids)
+- Professions: Highest Profit and Highest ROI in the recipe list's Filter > Sort also order the
+  unlearned recipes inside each of their groups, the most profitable first.
 
 ### Fixed
 - The Market: Route on Writs to Hand In goes round the writs you carry, and no longer sends you to
@@ -55,6 +72,17 @@
   below them instead.
 - Dungeon Journal: inside a dungeon, its map on the world map opens again on the floor you last
   looked at, instead of going back to the first floor each time you press M.
+- Profiles: an imported profile keeps the spot of Roll Bars, the Damage Meter and other frames you
+  moved.
+- Group Finder: a group's playstyle (Relaxed, Learning and the others) no longer sits on top of its
+  member squares.
+- the reminders' Edit panel opened behind the sample reminders (/nf, Raid Tools, Size and Move)
+- The Market: Upgrades leaves out gear with a requirement you do not meet, such as a profession
+  skill, reputation, class or race.
+- Run Panel: in compact mode, right-click a boss face for its loot, and click it to open it in the
+  Journal, as on the full panel.
+- Group Finder Roles: Group Invite works on the row you pick, and the list no longer runs into the
+  buttons below it. (QoL > Questing & Group > Group Finder Roles)
 
 ## 1.9.5
 
