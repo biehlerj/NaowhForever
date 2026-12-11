@@ -157,6 +157,7 @@ local function BindValue(control, setting)
     if kind == "slider" then return BindSlider(control, setting) end
     if CHOICE_KINDS[kind] then
         control._values, control._order = ChoiceValues(setting)
+        control._search = kind == "sound"
         control._refreshLabel()
     elseif kind == "colour" then
         control._hasAlpha = setting.colour == "alpha"

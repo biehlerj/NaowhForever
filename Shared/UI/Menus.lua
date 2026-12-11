@@ -10,8 +10,10 @@ local SCREEN_SHARE = 0.8
 local DROP = 2
 local STRATA = "FULLSCREEN_DIALOG"
 local HOVER_ALPHA = 0.08
+local SEARCH_H, SEARCH_W, SEARCH_INSET = 22, 220, 6
 local TEXT_BACK = ns.L("Back")
 local TEXT_MORE = ns.L("More")
+local TEXT_SEARCH = ns.L("Search")
 local RESPONSE_DEFAULT = { checkbox = "refresh" }
 
 local function Response(value)
@@ -60,7 +62,7 @@ function Element:IsSelected()
     return self.b and self.b(self.data) and true or false
 end
 
-local list, rows, open
+local list, rows, open, search
 
 local function TopWindow(owner)
     local frame = owner
@@ -184,13 +186,24 @@ function Render()
     if not open then return end
     local level = open.level
     local maxH = open.root.height or (UIParent:GetHeight() * SCREEN_SHARE)
-    local perColumn = math.max(1, math.floor((maxH - 2 * PAD) / ROW_H))
     local shown = {}
     if level.parent then
         shown[1] = NewElement("button", TEXT_BACK)
         shown[1].back = level.parent
     end
     local children = level.children
+    local searching = open.root.search and level == open.root
+    if search then search:SetShown(searching) end
+    local top = searching and PAD + SEARCH_H + PAD or PAD
+    local perColumn = math.max(1, math.floor((maxH - top - PAD) / ROW_H))
+    local filter = searching and search:GetText():lower() or ""
+    if filter ~= "" then
+        local found = {}
+        for _, e in ipairs(children) do
+            if (e.text or ""):lower():find(filter, 1, true) then found[#found + 1] = e end
+        end
+        children = found
+    end
     local first, last, more = 1, #children
     local room = perColumn * MAX_COLUMNS - #shown
     if #children > room then
@@ -212,9 +225,9 @@ function Render()
         widths[c] = math.max(widths[c] or 0, w)
     end
     for i = #shown + 1, #rows do rows[i]:Hide() end
-    local x, tallest = PAD, 0
+    local x, tallest = PAD, top
     for c = 1, columns do
-        local y = PAD
+        local y = top
         for i = (c - 1) * perColumn + 1, math.min(c * perColumn, #shown) do
             local row = rows[i]
             row:ClearAllPoints()
@@ -225,7 +238,9 @@ function Render()
         tallest = math.max(tallest, y)
         x = x + widths[c] + COLUMN_GAP
     end
-    list:SetSize(x - COLUMN_GAP + PAD, tallest + PAD)
+    local width = x - COLUMN_GAP + PAD
+    if searching then width = math.max(width, SEARCH_W + 2 * PAD) end
+    list:SetSize(width, tallest + PAD)
 end
 
 local function OnGlobalMouseDown()
@@ -252,6 +267,7 @@ end
 
 local function OnHide()
     list:Hide()
+    if search then search:ClearFocus() end
     list:UnregisterEvent("GLOBAL_MOUSE_DOWN")
     GameTooltip:Hide()
     open = nil
@@ -282,16 +298,43 @@ local function Build()
     ns.PadWindow(list, { initial = PadFirst, back = PadBack })
 end
 
+local function BuildSearch()
+    search = CreateFrame("EditBox", nil, list)
+    search:SetPoint("TOPLEFT", PAD, -PAD)
+    search:SetPoint("TOPRIGHT", -PAD, -PAD)
+    search:SetHeight(SEARCH_H)
+    search:SetAutoFocus(false)
+    search:SetFont(ns.UIFontPath(), St.TEXT_SIZE, "")
+    search:SetTextColor(T.fg.r, T.fg.g, T.fg.b, 1)
+    search:SetTextInsets(SEARCH_INSET, SEARCH_INSET, 0, 0)
+    ns.Solid(search, "BACKGROUND", T.panel, 1):SetAllPoints()
+    ns.Border(search, T.line)
+    search.hint = ns.Font(search, St.TEXT_SIZE)
+    search.hint:SetPoint("LEFT", SEARCH_INSET, 0)
+    search.hint:SetTextColor(T.muted.r, T.muted.g, T.muted.b, 1)
+    search.hint:SetText(TEXT_SEARCH)
+    search:SetScript("OnTextChanged", function(self)
+        self.hint:SetShown(self:GetText() == "")
+        if open then open.page = nil; Render() end
+    end)
+    search:SetScript("OnEscapePressed", Close)
+    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    search:Hide()
+end
+
 local function Show(owner, root, place)
     if not list then Build() end
     list:Hide()
     list:SetParent(TopWindow(owner))
     list:SetFrameStrata(STRATA)
     open = { owner = owner, root = root, level = root }
+    if root.search and not search then BuildSearch() end
+    if search then search:SetText("") end
     list:ClearAllPoints()
     place(list)
     Render()
     list:Show()
+    if root.search then search:SetFocus() end
     list:RegisterEvent("GLOBAL_MOUSE_DOWN")
     local token = {}
     open.handle = token
@@ -314,9 +357,10 @@ function ns.ContextMenu(owner, generator)
     return Show(owner, root, AtCursor)
 end
 
-function ns.DropdownMenu(owner, fill, height)
+function ns.DropdownMenu(owner, fill, height, searchable)
     local root = NewElement("root")
     root.height = height
+    root.search = searchable
     fill(root)
     return Show(owner, root, function(frame) frame:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -DROP) end)
 end

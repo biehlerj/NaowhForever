@@ -59,9 +59,6 @@ local FRAME_ALLOWED = {
         calls = { ["CharacterStatsPaneScrollBox:ClearAllPoints"] = 1, ["CharacterStatsPaneScrollBox:SetPoint"] = 2 } },
     ["Shared/Game/Played.lua"] = { why = "the chat frames' /played line muted while ours asks, registered again after",
         calls = { ["_G[...]:UnregisterEvent"] = 1 } },
-    ["NaowhForever_RaidTools/View/BossBars.lua"] = {
-        why = "the game's attribute for an addon to lock its boss timeline view to None (not a protected frame); cleared when the boss bars stop",
-        calls = { ["EncounterTimeline:SetAttribute"] = 1 } },
 }
 
 local PROTECTED = { "PickupAction", "PlaceAction", "SetBinding", "CreateMacro", "EditMacro",

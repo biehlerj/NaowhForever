@@ -1,15 +1,18 @@
--- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to the boss's casts and emotes, read or written as text, and seeded from the shipped presets.
+-- Alerts.lua: boss reminders: stored per boss (by encounter ID, or by boss name until the raid data has its encounter), turned into reminders for the players they load for, matched to BigWigs and DBM bars and messages, and read or written as text.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
 
 local TYPES = { text = "Text", bar = "Bar", icon = "Icon", circle = "Circle" }
-local TRIGGERS = { pull = true, cast = true, emote = true, long = true }
-local AURA_SOUNDS = { applied = true, removed = true }
-local TAUNTS = { 355, 6795, 31789, 62124 }
-local ALERT_TAG = "alert"
+local TRIGGERS = { bar = true, message = true }
 local NEW_NAME = "New reminder"
 local COPY_SUFFIX = " copy"
+-- The log-fitted Hyjal and Barrow presets test builds seeded.
+local OLD_PRESETS = "^Naowh#"
+-- Fields of the removed pull timing, phases, boss cast and emote triggers, debuff sounds, glows, taunts,
+-- list icons, presets, TTS At and Stay Up After.
+local RETIRED = { "phase", "phases", "times", "ownTimes", "phaseTimes", "castID", "emote", "castLen", "auraSound",
+    "glow", "glowColour", "taunt", "listIcon", "preset", "ttsTimer", "sticky" }
 
 local encounterOf, renamed = {}, {}
 local upgraded = false
@@ -66,76 +69,33 @@ function Alerts.TimesText(times)
     return table.concat(times, ", ")
 end
 
-local function PhaseTimesText(phaseTimes)
-    local parts = {}
-    for phase, times in pairs(phaseTimes) do
-        if #times > 0 then parts[#parts + 1] = phase .. "=" .. table.concat(times, ",") end
-    end
-    table.sort(parts)
-    return table.concat(parts, "/")
-end
-
-local function PhaseTimes(text)
-    local out = {}
-    for phase, times in (text or ""):gmatch("(%d+)=([^/]*)") do out[tonumber(phase)] = Alerts.Times(times) end
-    return out
-end
-
-function Alerts.Phases(text)
-    local phases, seen = {}, {}
-    for _, n in ipairs(Alerts.Times(text)) do
-        if n >= 1 and n == math.floor(n) and not seen[n] then
-            seen[n] = true
-            phases[#phases + 1] = n
-        end
-    end
-    if #phases == 0 then phases[1] = 1 end
-    return phases
-end
-
 function Alerts.New()
     return {
         name = NEW_NAME, group = "", enabled = true, encounterID = 0, boss = "",
-        type = "Text", text = "", lead = 8, sticky = 0, hideTimer = false, hideSwipe = false, ticks = {},
-        taunt = false, glow = "",
-        phases = { 1 }, times = {}, ownTimes = false, phaseTimes = {},
-        tts = true, say = "", ttsTimer = 5, countdown = 0, sound = "",
+        type = "Text", text = "", lead = 8, hideTimer = false, hideSwipe = false, ticks = {},
+        barIcon = true,
+        tts = true, say = "", countdown = 0, sound = "",
         roles = {}, classes = {}, specs = {}, names = "",
-        trigger = "pull", castID = 0, emote = "", casts = "", castLen = 0, auraSound = "",
+        trigger = "bar", casts = "", modKey = "", soundAfter = 0,
     }
 end
 
+-- A reminder from before the boss mod triggers: a boss cast one fires on the spell's message, the rest on its
+-- bar, and a pull one comes up as early before the ability as it used to.
 function Alerts.Upgrade(alert)
-    if alert.phase then
-        alert.phases = { alert.phase }
-        alert.phase = nil
+    if not TRIGGERS[alert.trigger or ""] then
+        if alert.trigger == "cast" then
+            if (alert.modKey or "") == "" and (alert.castID or 0) > 0 then alert.modKey = tostring(alert.castID) end
+            alert.trigger = "message"
+        else
+            if (alert.trigger or "pull") == "pull" and not alert.barLeft then alert.barLeft = alert.lead end
+            alert.trigger = "bar"
+        end
     end
+    for _, key in ipairs(RETIRED) do alert[key] = nil end
     alert.boss = renamed[alert.boss] or alert.boss
     for key, value in pairs(Alerts.New()) do
         if alert[key] == nil then alert[key] = value end
-    end
-end
-
-function Alerts.TimesFor(alert, phase)
-    if alert.ownTimes then return alert.phaseTimes[phase] or {} end
-    return alert.times
-end
-
-function Alerts.SetPhases(alert, phases)
-    if alert.ownTimes then
-        local times = Alerts.TimesFor(alert, alert.phases[1])
-        for _, phase in ipairs(phases) do
-            if not alert.phaseTimes[phase] then alert.phaseTimes[phase] = { unpack(times) } end
-        end
-    end
-    alert.phases = phases
-end
-
-function Alerts.SetTimes(alert, times)
-    if alert.ownTimes then
-        alert.phaseTimes[alert.phases[1]] = times
-    else
-        alert.times = times
     end
 end
 
@@ -156,21 +116,12 @@ function Alerts.Line(alert)
         "lead:" .. alert.lead,
         "colour:" .. ColourText(alert.colour),
         "ink:" .. ColourText(alert.ink),
-        "sticky:" .. alert.sticky,
         "notimer:" .. (alert.hideTimer and 1 or 0),
         "noswipe:" .. (alert.hideSwipe and 1 or 0),
         "ticks:" .. table.concat(alert.ticks, ","),
-        "listicon:" .. (alert.listIcon or ""),
-        "taunt:" .. (alert.taunt and 1 or 0),
-        "glow:" .. Clean(alert.glow),
-        "glowcolour:" .. ColourText(alert.glowColour),
-        "ph:" .. table.concat(alert.phases, ","),
-        "times:" .. table.concat(alert.times, ","),
-        "own:" .. (alert.ownTimes and 1 or 0),
-        "ptimes:" .. PhaseTimesText(alert.phaseTimes),
+        "baricon:" .. (alert.barIcon and 1 or 0),
         "tts:" .. (alert.tts and 1 or 0),
         "say:" .. Clean(alert.say),
-        "ttsat:" .. alert.ttsTimer,
         "count:" .. alert.countdown,
         "sound:" .. Clean(alert.sound),
         "roles:" .. SetText(alert.roles),
@@ -178,16 +129,15 @@ function Alerts.Line(alert)
         "specs:" .. SetText(alert.specs),
         "names:" .. Clean(alert.names),
         "when:" .. alert.trigger,
-        "castid:" .. alert.castID,
-        "emote:" .. Clean(alert.emote),
         "casts:" .. Clean(alert.casts),
-        "castlen:" .. alert.castLen,
-        "dsound:" .. alert.auraSound,
-        "pre:" .. Clean(alert.preset or ""),
+        "modkey:" .. Clean(alert.modKey),
+        "barleft:" .. (alert.barLeft or ""),
+        "after:" .. alert.soundAfter,
     }
     return table.concat(parts, ";") .. ";"
 end
 
+-- Lines from before the boss mod triggers go through Upgrade like a saved reminder.
 function Alerts.Parse(line)
     if not line:find("^%s*alert:") then return nil end
     local fields = {}
@@ -207,34 +157,25 @@ function Alerts.Parse(line)
     alert.lead = tonumber(fields.lead) or alert.lead
     alert.colour = Colour(fields.colour)
     alert.ink = Colour(fields.ink)
-    alert.sticky = tonumber(fields.sticky) or 0
     alert.hideTimer = fields.notimer == "1"
     alert.hideSwipe = fields.noswipe == "1"
     alert.ticks = Alerts.Times(fields.ticks)
-    alert.listIcon = tonumber(fields.listicon)
-    alert.taunt = fields.taunt == "1"
-    alert.glow = fields.glow or ""
-    alert.glowColour = Colour(fields.glowcolour)
-    alert.phases = Alerts.Phases(fields.ph)
-    alert.times = Alerts.Times(fields.times)
-    alert.ownTimes = fields.own == "1"
-    alert.phaseTimes = PhaseTimes(fields.ptimes)
+    alert.barIcon = fields.baricon ~= "0"
     alert.sound = fields.sound or ""
     alert.specs = Set(fields.specs)
     alert.tts = fields.tts ~= "0"
     alert.say = fields.say or ""
-    alert.ttsTimer = tonumber(fields.ttsat) or alert.ttsTimer
     alert.countdown = tonumber(fields.count) or 0
     alert.roles = Set(fields.roles)
     alert.classes = Set(fields.classes)
     alert.names = fields.names or ""
-    alert.trigger = TRIGGERS[fields.when or ""] and fields.when or "pull"
-    alert.castID = tonumber(fields.castid) or 0
-    alert.emote = fields.emote or ""
+    alert.trigger = fields.when
+    alert.castID = tonumber(fields.castid)
     alert.casts = fields.casts or ""
-    alert.castLen = tonumber(fields.castlen) or 0
-    alert.auraSound = AURA_SOUNDS[fields.dsound or ""] and fields.dsound or ""
-    alert.preset = fields.pre ~= "" and fields.pre or nil
+    alert.modKey = fields.modkey or ""
+    alert.barLeft = tonumber(fields.barleft)
+    alert.soundAfter = tonumber(fields.after) or 0
+    Alerts.Upgrade(alert)
     return alert
 end
 
@@ -265,55 +206,45 @@ function Alerts.IsFor(alert, boss)
     return boss.encounter > 0 and alert.encounterID == boss.encounter
 end
 
-local function Taunt()
-    for _, id in ipairs(TAUNTS) do
-        if C_SpellBook.IsSpellKnown(id) then return id end
-    end
-end
-
-local function Words(text)
-    local words = {}
-    for word in text:gmatch("[^,%s]+") do words[#words + 1] = word end
-    return #words > 0 and words or nil
-end
-
-function Alerts.Reminder(alert, time, phase)
+function Alerts.Reminder(alert)
     local text = alert.text ~= "" and alert.text or nil
     if not (text or alert.spellID) then text = alert.name end
     return {
-        encounterID = Alerts.Encounter(alert),
-        time = time,
-        phase = phase or alert.phases[1],
-        tag = ALERT_TAG,
         text = text,
-        spellID = alert.taunt and Taunt() or alert.spellID,
+        spellID = alert.spellID,
         dur = alert.lead,
-        sticky = alert.sticky,
         hideTimer = alert.hideTimer,
         hideSwipe = alert.hideSwipe,
         ticks = alert.type == "Bar" and #alert.ticks > 0 and alert.ticks or nil,
         tts = alert.tts and (alert.say ~= "" and alert.say or true) or false,
-        ttsTimer = alert.ttsTimer,
+        soundAfter = alert.soundAfter,
         countdown = alert.countdown,
         sound = alert.sound ~= "" and alert.sound or nil,
-        glowUnits = Words(alert.glow),
-        glowColour = alert.glowColour,
         colour = alert.colour,
         ink = alert.ink,
         display = alert.type,
+        barIcon = alert.barIcon,
     }
 end
 
-local Seed
+-- Naowh's presets are gone: the copies they put in a player's reminders (keyed in raidTools.presets) go too, once.
+local function DropPresets(db)
+    local seeded = type(db.presets) == "table" and db.presets or {}
+    db.presets = nil
+    for i = #db.alerts, 1, -1 do
+        local key = db.alerts[i].preset
+        if key and (seeded[key] or key:find(OLD_PRESETS)) then table.remove(db.alerts, i) end
+    end
+end
 
 function Alerts.List()
-    local list = RT.Data().alerts
+    local db = RT.Data()
     if not upgraded then
         upgraded = true
-        for _, alert in ipairs(list) do Alerts.Upgrade(alert) end
-        Seed()
+        DropPresets(db)
+        for _, alert in ipairs(db.alerts) do Alerts.Upgrade(alert) end
     end
-    return list
+    return db.alerts
 end
 
 function Alerts.Add(alert)
@@ -327,7 +258,6 @@ end
 function Alerts.Duplicate(alert)
     local copy = Alerts.Parse(Alerts.Line(alert))
     copy.name = alert.name .. COPY_SUFFIX
-    copy.preset = nil
     return Alerts.Add(copy)
 end
 
@@ -341,44 +271,28 @@ function Alerts.Remove(alert)
     end
 end
 
-local function Fights(alert, encounterID, name, me)
-    local match = encounterID ~= 0 and Alerts.Encounter(alert) == encounterID or alert.boss == name
-    return alert.enabled and match and Alerts.Loads(alert, me)
+-- The boss mod key a reminder listens for: the one typed in, else its spell ID.
+function Alerts.ModKey(alert)
+    local key = Trim(alert.modKey)
+    if key ~= "" then return key:lower() end
+    return alert.spellID and tostring(alert.spellID) or nil
 end
 
-function Alerts.For(encounterID, name, me)
-    local reminders = {}
-    local list = Alerts.List()
-    for i = 1, #list do
-        local alert = list[i]
-        if alert.trigger == "pull" and Fights(alert, encounterID, name, me) then
-            for _, phase in ipairs(alert.phases) do
-                local times = Alerts.TimesFor(alert, phase)
-                for t = 1, #times do reminders[#reminders + 1] = Alerts.Reminder(alert, times[t], phase) end
-            end
-        end
-    end
-    return reminders
-end
-
+-- A fight's reminders for this player, by boss mod key: those on its bars, and those on its messages.
 function Alerts.Watches(encounterID, name, me)
-    local casts, emotes, longs = {}, {}, {}
+    local bars, messages = {}, {}
     local list = Alerts.List()
     for i = 1, #list do
         local alert = list[i]
-        if alert.trigger ~= "pull" and Fights(alert, encounterID, name, me) then
-            if alert.trigger == "cast" and alert.castID > 0 then
-                casts[alert.castID] = casts[alert.castID] or {}
-                table.insert(casts[alert.castID], alert)
-            elseif alert.trigger == "emote" then
-                emotes[#emotes + 1] = alert
-            elseif alert.trigger == "long" and alert.castLen > 0 then
-                longs[alert.castLen] = longs[alert.castLen] or {}
-                table.insert(longs[alert.castLen], alert)
-            end
+        local match = encounterID ~= 0 and Alerts.Encounter(alert) == encounterID or alert.boss == name
+        local key = Alerts.ModKey(alert)
+        if alert.enabled and match and key and Alerts.Loads(alert, me) then
+            local by = alert.trigger == "bar" and bars or messages
+            by[key] = by[key] or {}
+            table.insert(by[key], alert)
         end
     end
-    return casts, emotes, longs
+    return bars, messages
 end
 
 function Alerts.CastMatches(rule, n)
@@ -398,11 +312,7 @@ end
 
 function Alerts.Export(list)
     local lines = {}
-    for i = 1, #list do
-        local alert = list[i]
-        alert.preset = alert.preset or Clean(ns.CharKey()) .. "#" .. (alert.id or i)
-        lines[i] = Alerts.Line(alert)
-    end
+    for i = 1, #list do lines[i] = Alerts.Line(list[i]) end
     return table.concat(lines, "\n")
 end
 
@@ -411,99 +321,9 @@ function Alerts.Import(text)
     for line in (text .. "\n"):gmatch("(.-)\r?\n") do
         local alert = Alerts.Parse(line)
         if alert then
-            alert.preset = nil
             last = Alerts.Add(alert)
             count = count + 1
         end
     end
     return count, last
-end
-
--- Presets: the reminder lines shipped in Data/Presets.lua, each with the key its export gave it ("pre:").
--- raidTools.presets keeps, per key, the line last seeded, so a preset is added once, deleting it keeps it
--- gone, a new version replaces the copy only while the player has not changed it (turning it on or off
--- does not count), and a preset taken out of the file goes with it on the same terms.
-
-local function Shipped()
-    local list, byKey = {}, {}
-    for line in ((RT.Presets or "") .. "\n"):gmatch("(.-)\r?\n") do
-        local alert = Alerts.Parse(line)
-        if alert and alert.preset and not byKey[alert.preset] then
-            list[#list + 1] = alert
-            byKey[alert.preset] = alert
-        end
-    end
-    return list, byKey
-end
-
-local function Same(alert)
-    local on = alert.enabled
-    alert.enabled = true
-    local line = Alerts.Line(alert)
-    alert.enabled = on
-    return line
-end
-
-local function Find(list, key)
-    for i = 1, #list do
-        if list[i].preset == key then return i, list[i] end
-    end
-end
-
-local function Dropped(db, shipped, preset)
-    for _, other in ipairs(shipped) do
-        if preset.spellID and other.preset ~= preset.preset and db.presets[other.preset] and other.spellID == preset.spellID
-            and other.encounterID == preset.encounterID then
-            local _, mine = Find(db.alerts, other.preset)
-            if not mine or not mine.enabled then return true end
-        end
-    end
-end
-
-function Seed()
-    local db = RT.Data()
-    local list = db.alerts
-    local shipped, byKey = Shipped()
-    for _, preset in ipairs(shipped) do
-        local key, line = preset.preset, Same(preset)
-        local seeded = db.presets[key]
-        local i, mine = Find(list, key)
-        if seeded == nil then
-            if not mine then
-                if Dropped(db, shipped, preset) then preset.enabled = false end
-                Alerts.Add(preset)
-            end
-            db.presets[key] = line
-        elseif seeded ~= line then
-            if mine and Same(mine) == seeded then
-                preset.id, preset.enabled = mine.id, mine.enabled
-                list[i] = preset
-            end
-            db.presets[key] = line
-        end
-    end
-    for key, seeded in pairs(db.presets) do
-        if not byKey[key] then
-            local i, mine = Find(list, key)
-            if mine and Same(mine) == seeded then table.remove(list, i) end
-            db.presets[key] = nil
-        end
-    end
-end
-
-function Alerts.HasPresets()
-    return (Shipped())[1] ~= nil
-end
-
-function Alerts.RestorePresets()
-    local list = Alerts.List()
-    local count = 0
-    for _, preset in ipairs((Shipped())) do
-        if not Find(list, preset.preset) then
-            Alerts.Add(preset)
-            RT.Data().presets[preset.preset] = Same(preset)
-            count = count + 1
-        end
-    end
-    return count
 end

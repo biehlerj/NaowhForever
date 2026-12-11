@@ -33,7 +33,7 @@ globals = {
     "NaowhForeverQuestGiverPinMixin", "NaowhForeverQuestObjectivePinMixin",
     "NaowhForeverRarePinMixin",
     "SlashCmdList", "StaticPopupDialogs",
-    "STANDARD_TEXT_FONT", "UNIT_NAME_FONT", "DAMAGE_TEXT_FONT", "RXPGuides_Themes", "Auctionator", "BigWigsLoader",
+    "STANDARD_TEXT_FONT", "UNIT_NAME_FONT", "DAMAGE_TEXT_FONT", "RXPGuides_Themes", "Auctionator", "BigWigsLoader", "DBM",
 }
 
 -- The game's API and constants the addon reads. A name missing here is flagged, which is
@@ -180,7 +180,7 @@ read_globals = {
     "HasSendMailItem", "ATTACHMENTS_MAX_SEND", "SetSendMailCOD", "SetSendMailMoney", "MailFrame", "SendMailFrame", "SendMailNameEditBox", "SendMailSubjectEditBox",
     "AcceptResurrect", "C_DeathInfo", "C_SummonInfo", "GetCorpseRecoveryDelay",
     "HasNoReleaseAura", "PlayerCanTeleport", "RepopMe", "ResurrectGetOfferer",
-    "MuteSoundFile", "UnmuteSoundFile",
+    "MuteSoundFile", "UnmuteSoundFile", "GetSessionTime",
 }
 
 -- The offline tests run on plain Lua 5.1 and stub the game themselves.

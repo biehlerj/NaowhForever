@@ -1,4 +1,4 @@
--- Display.lua: the reminders on screen (text, bars, icons, circles), their speech, sounds and raid frame glows, and Size and Move, where they are placed apart from the HUD Editor.
+-- Display.lua: the reminders on screen (text, bars, icons, circles), their speech and sounds, and Size and Move, where they are placed apart from the HUD Editor.
 local ns = _G.NaowhForever
 
 local GetTime = GetTime
@@ -25,30 +25,24 @@ local ASIAN = { koKR = true, zhCN = true, zhTW = true }
 local NAOWH_COUNT_MAX = 10
 
 local TEXT_WIDTH = 400
-local BAR_EDGE, BAR_INSET, BAR_BACK_ALPHA = 6, 10, 0.9
+local BAR_INSET = 10
 local ICON_CROP = 0.08
 local NAME_GAP = 3
 local DECIMALS_UNDER = 3
 local GO_UNDER = 0.5
-local RING_BACK_ALPHA = 0.6
 local TICK_WIDTH, TICK_ALPHA = 2, 0.8
-local GLOW_SIZE, GLOW_LEVEL = 2, 10
-local GLOW_COLOUR = { r = 0.078, g = 0.961, b = 0.341 }
 local PREVIEW_LOOP = 8
 local HANDLE_HEIGHT, HANDLE_MIN_WIDTH, HANDLE_TEXT, HANDLE_FILL = 22, 150, 12, 0.85
 local EDIT_WIDTH, EDIT_GAP = 44, 2
 local EDIT_HEIGHT, EDIT_PANEL_GAP = 420, 8
 local TEXT_EDIT = "Edit"
-local RAID_FRAMES, RAID_GROUPS, GROUP_SIZE = 40, 8, 5
 local POWER_TEXT = "%d / %d"
 
 local KINDS = { "Text", "Bar", "Icon", "Circle" }
-local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power", "BossBar", "BossEmph" }
-local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle", Power = "power", BossBar = "bossBar",
-    BossEmph = "bossEmph" }
+local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power" }
+local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle", Power = "power" }
 local MOVER_LABEL = { Text = "Text Reminders", Bar = "Bar Reminders", Icon = "Icon Reminders",
-    Circle = "Circle Reminders", Power = "Encounter Power Bar", BossBar = "Boss Bars", BossEmph = "Emphasized Boss Bars" }
-local BOSS = { BossBar = true, BossEmph = true }
+    Circle = "Circle Reminders", Power = "Encounter Power Bar" }
 local PREVIEW = {
     { text = "Personals", display = "Text" },
     { text = "Stack on {cross}", display = "Text", offset = 1.5 },
@@ -67,8 +61,6 @@ local SAMPLE = {
 
 local root
 local anchors, pools, active = {}, {}, {}
-local pages = {}
-local glows = {}
 local unlocked = false
 local previewTimer, editPanel
 local stashed = false
@@ -152,20 +144,21 @@ function build.Bar(parent)
     f.back:SetAllPoints()
     ns.Border(f, BLACK)
     f.fill = CreateFrame("StatusBar", nil, f)
-    f.fill:SetPoint("TOPLEFT", BAR_EDGE, 0)
+    f.fill:SetPoint("TOPLEFT")
     f.fill:SetPoint("BOTTOMRIGHT")
-    f.edge = f:CreateTexture(nil, "ARTWORK")
-    f.edge:SetPoint("TOPLEFT")
-    f.edge:SetPoint("BOTTOMLEFT")
-    f.edge:SetWidth(BAR_EDGE)
-    f.edge:SetColorTexture(GO.r, GO.g, GO.b)
+    f.spell = f:CreateTexture(nil, "ARTWORK")
+    f.spell:SetPoint("TOPLEFT")
+    f.spell:SetPoint("BOTTOMLEFT")
+    f.spell:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
+    f.spell:Hide()
     f.name = f.fill:CreateFontString(nil, "OVERLAY")
     f.time = f.fill:CreateFontString(nil, "OVERLAY")
     f.time:SetPoint("RIGHT", -BAR_INSET, 0)
     f.ticks = {}
     function f:Style(style)
         local width = Get(style, "barWidth")
-        self.fillWidth = width - BAR_EDGE
+        self.barWidth, self.barHeight = width, Get(style, "barHeight")
+        self.backColour = Get(style, "barBackColor")
         self:SetSize(width, Get(style, "barHeight"))
         self.fill:SetStatusBarTexture(UI.TexturePath(Get(style, "barTexture"), BAR_TEXTURE))
         local font, size, outline = Get(style, "barFont"), Get(style, "barFontSize"), Get(style, "barOutline")
@@ -176,6 +169,14 @@ function build.Bar(parent)
         self.stepY = Get(style, "barHeight") + Get(style, "barSpacing")
     end
     function f:Start(item)
+        local iconWidth = item.icon and item.barIcon and self.barHeight or 0
+        self.spell:SetShown(iconWidth > 0)
+        if iconWidth > 0 then
+            self.spell:SetTexture(item.icon)
+            self.spell:SetWidth(iconWidth)
+        end
+        self.fill:SetPoint("TOPLEFT", iconWidth, 0)
+        self.fillWidth = self.barWidth - iconWidth
         local ticks = item.ticks or {}
         for i = 1, math.max(#ticks, #self.ticks) do
             local tick = self.ticks[i]
@@ -199,7 +200,8 @@ function build.Bar(parent)
         local go = left <= GO_UNDER
         local c = item.colour or Get(style, "barColor")
         local ink = go and GO_INK or item.ink or Get(style, "barTextColor")
-        self.back:SetColorTexture(T.bg.r, T.bg.g, T.bg.b, go and 0 or BAR_BACK_ALPHA)
+        local back = self.backColour
+        self.back:SetColorTexture(back.r, back.g, back.b, go and 0 or back.a or 1)
         if go then
             self.fill:SetStatusBarColor(GO.r, GO.g, GO.b)
             self.fill:SetMinMaxValues(0, 1)
@@ -215,8 +217,8 @@ function build.Bar(parent)
         self.time:SetText(Remaining(left, item.hideTimer))
     end
     function f:Power(name, low, high, value)
-        local c, ink = S.Get("barColor"), S.Get("barTextColor")
-        self.back:SetColorTexture(T.bg.r, T.bg.g, T.bg.b, BAR_BACK_ALPHA)
+        local c, ink, back = S.Get("barColor"), S.Get("barTextColor"), S.Get("barBackColor")
+        self.back:SetColorTexture(back.r, back.g, back.b, back.a or 1)
         self.fill:SetStatusBarColor(c.r, c.g, c.b, c.a or 1)
         self.fill:SetMinMaxValues(low, high)
         self.fill:SetValue(value)
@@ -285,7 +287,8 @@ function build.Circle(parent)
         local size, shape = Get(style, "circleSize"), SHAPES[Get(style, "circleShape")] or SHAPES.ring
         self:SetSize(size, size)
         self.back:SetTexture(shape)
-        self.back:SetVertexColor(T.bg.r, T.bg.g, T.bg.b, RING_BACK_ALPHA)
+        local back = Get(style, "circleBackColor")
+        self.back:SetVertexColor(back.r, back.g, back.b, back.a or 1)
         self.back:SetShown(Get(style, "circleBack"))
         self.swipe:SetSwipeTexture(shape)
         self.stepX, self.stepY = 0, 0
@@ -352,7 +355,7 @@ local function OnUpdate()
         for i = #list, 1, -1 do
             local item = list[i]
             local left = item.expires - now
-            if left <= -item.sticky then
+            if left <= 0 then
                 Release(kind, i)
             else
                 if item.speakAt and left <= item.speakAt then
@@ -376,7 +379,6 @@ end
 local function AnchorSize(kind)
     if kind == "Text" then return TEXT_WIDTH, S.Get("textFontSize") end
     if kind == "Bar" or kind == "Power" then return S.Get("barWidth"), S.Get("barHeight") end
-    if BOSS[kind] then return S.Get(PREFIX[kind] .. "Width"), S.Get(PREFIX[kind] .. "Height") end
     local size = S.Get(PREFIX[kind] .. "Size")
     return size, size
 end
@@ -450,10 +452,10 @@ local function Item(reminder, duration, quiet)
         icon = hasSpell and C_Spell.GetSpellTexture(reminder.spellID) or nil,
         duration = duration,
         expires = GetTime() + duration,
-        sticky = reminder.sticky or 0,
         hideTimer = reminder.hideTimer,
         hideSwipe = reminder.hideSwipe,
         ticks = reminder.ticks,
+        barIcon = reminder.barIcon,
         colour = reminder.colour,
         ink = reminder.ink,
     }
@@ -462,68 +464,10 @@ local function Item(reminder, duration, quiet)
     item.sound = SoundPath(reminder.sound)
     if tts or item.sound then
         item.speech = type(tts) == "string" and tts or Plain(reminder.text or spellName or "")
-        item.speakAt = math.min(reminder.ttsTimer or duration, duration)
+        item.speakAt = math.max(duration - (reminder.soundAfter or 0), 0)
     end
     if (reminder.countdown or 0) > 0 then item.countdown = reminder.countdown end
-    if reminder.glowUnits then Display.Glow(reminder.glowUnits, reminder.glowColour, duration + item.sticky) end
     return item
-end
-
-local function GlowEdges(frame)
-    local glow = CreateFrame("Frame", nil, UIParent)
-    glow:SetAllPoints(frame)
-    glow:SetFrameStrata(frame:GetFrameStrata())
-    glow:SetFrameLevel(frame:GetFrameLevel() + GLOW_LEVEL)
-    glow.edges = {}
-    for e = 1, 4 do glow.edges[e] = glow:CreateTexture(nil, "OVERLAY") end
-    local top, bottom, left, right = unpack(glow.edges)
-    top:SetPoint("TOPLEFT")
-    top:SetPoint("TOPRIGHT")
-    top:SetHeight(GLOW_SIZE)
-    bottom:SetPoint("BOTTOMLEFT")
-    bottom:SetPoint("BOTTOMRIGHT")
-    bottom:SetHeight(GLOW_SIZE)
-    left:SetPoint("TOPLEFT")
-    left:SetPoint("BOTTOMLEFT")
-    left:SetWidth(GLOW_SIZE)
-    right:SetPoint("TOPRIGHT")
-    right:SetPoint("BOTTOMRIGHT")
-    right:SetWidth(GLOW_SIZE)
-    glows[frame] = glow
-    return glow
-end
-
-local function RaidFrames()
-    local frames = {}
-    for i = 1, RAID_FRAMES do frames[#frames + 1] = _G["CompactRaidFrame" .. i] end
-    for group = 1, RAID_GROUPS do
-        for member = 1, GROUP_SIZE do frames[#frames + 1] = _G["CompactRaidGroup" .. group .. "Member" .. member] end
-    end
-    return frames
-end
-
-local function GlowUnits(names)
-    local wanted, units = {}, {}
-    for _, name in ipairs(names) do wanted[name:lower()] = true end
-    for _, m in ipairs(RT.Roster()) do
-        if wanted[m.name] or wanted[m.first] then units["raid" .. m.index] = true end
-    end
-    return units
-end
-
-function Display.Glow(names, colour, seconds)
-    local units = GlowUnits(names)
-    if not next(units) then return end
-    local c = colour or GLOW_COLOUR
-    for _, frame in ipairs(RaidFrames()) do
-        if not frame:IsForbidden() and frame:IsVisible() and units[frame.unit] then
-            local glow = glows[frame] or GlowEdges(frame)
-            for e = 1, 4 do glow.edges[e]:SetColorTexture(c.r, c.g, c.b) end
-            glow:Show()
-            if glow.timer then glow.timer:Cancel() end
-            glow.timer = C_Timer.NewTimer(seconds, function() glow:Hide() end)
-        end
-    end
 end
 
 function Display.Show(reminder, duration, quiet)
@@ -586,7 +530,7 @@ function Display.Sample(holder, reminder, duration)
     holder:SetScript("OnUpdate", function()
         local item = holder.sample
         local left = item.expires - GetTime()
-        if left <= -item.sticky then return Restart() end
+        if left <= 0 then return Restart() end
         item.frame:Paint(item, math.max(left, 0), SAMPLE[item.kind])
     end)
 end
@@ -595,12 +539,6 @@ function Display.Anchor(kind)
     Build()
     return anchors[kind]
 end
-
-function Display.NewBar(parent)
-    return build.Bar(parent)
-end
-
-Display.Remaining = Remaining
 
 function Display.KindShown(kind)
     return not RT.Data().moveHidden[kind]
@@ -615,8 +553,7 @@ end
 
 local function ShowHandles()
     for _, kind in ipairs(MOVERS) do
-        anchors[kind].handle:SetShown(unlocked and Display.KindShown(kind) and (kind ~= "Power" or S.Get("powerBar"))
-            and (not BOSS[kind] or S.Get("bossBars")))
+        anchors[kind].handle:SetShown(unlocked and Display.KindShown(kind) and (kind ~= "Power" or S.Get("powerBar")))
     end
 end
 
@@ -639,9 +576,8 @@ function Display.Edit(kind)
     editPanel.kind = kind
     editPanel.title:SetText(MOVER_LABEL[kind])
     local holder = editPanel.view
-    local page = pages[kind] or BOSS[kind] and RT.BOSS_PAGE or RT.PAGE
-    local only = { all = {}, cards = { [page .. ":" .. PREFIX[kind]] = true } }
-    holder:SetHeight(Settings.Render(holder, page, function(h) holder:SetHeight(h + UI.CONTENT_PAD) end, only))
+    local only = { all = {}, cards = { [RT.PAGE .. ":" .. PREFIX[kind]] = true } }
+    holder:SetHeight(Settings.Render(holder, RT.PAGE, function(h) holder:SetHeight(h + UI.CONTENT_PAD) end, only))
     editPanel:SetHeight(EDIT_HEIGHT)
     editPanel:ClearAllPoints()
     editPanel:SetPoint("TOPLEFT", anchors[kind].handle, "TOPRIGHT", EDIT_WIDTH + EDIT_GAP + EDIT_PANEL_GAP, 0)
@@ -650,15 +586,6 @@ end
 
 function Display.IsUnlocked()
     return unlocked
-end
-
-function Display.AddMover(kind, prefix, label, anchor, page)
-    PREFIX[kind], MOVER_LABEL[kind], pages[kind], anchors[kind] = prefix, label, page, anchor
-    anchor:SetMovable(true)
-    anchor:SetClampedToScreen(true)
-    anchor.handle = Handle(anchor, kind)
-    anchor.handle:SetWidth(HANDLE_MIN_WIDTH)
-    anchor.handle:SetPoint("BOTTOM", anchor, "TOP")
 end
 
 function Display.Unlock()
@@ -700,12 +627,8 @@ local function OnSet(key)
         Display.Clear()
     elseif key == "powerBar" then
         if unlocked then ShowHandles() end
-    elseif key == "bossBars" then
-        if not unlocked then return end
-        ShowHandles()
-        RT.Fire("Unlocked", true)
     elseif key:find("^text") or key:find("^bar") or key:find("^icon") or key:find("^circle")
-        or key:find("^power") or key:find("^boss") then
+        or key:find("^power") then
         Restyle()
     end
 end

@@ -299,7 +299,7 @@ do
     Check(table.concat(listed, "|") == ":Interface|CHARACTER:Character & Gear|CHARACTER:Leveling & Training"
         .. "|CHARACTER:Action Bars & Macros|CHARACTER:Buffs & Consumables|WORLD:Quests & Exploration|WORLD:Map & Travel"
         .. "|WORLD:Crafting & Market|WORLD:Bags, Loot & Mail|COMBAT & GROUPS:Combat"
-        .. "|COMBAT & GROUPS:Dungeons & Groups|COMBAT & GROUPS:PvP|RAIDING:Reminders|RAIDING:Raid Tools|RAIDING:Raid Cooldowns",
+        .. "|COMBAT & GROUPS:Dungeons & Groups|COMBAT & GROUPS:PvP|RAIDING:Reminders|RAIDING:Raid Tools",
         "the fifteen categories in their bands, Interface on its own under Home")
 end
 local moduleList = Button("Map & Travel").parent

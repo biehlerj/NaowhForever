@@ -213,8 +213,6 @@ local MODULES = {
           { name = "Settings", reuse = true },
           { name = "Marker Bar", reuse = true },
           { name = "Raid List", reuse = true },
-          { name = "Boss Debuffs", reuse = true },
-          { name = "Boss Bars", reuse = true },
           { name = "Raid Cooldowns", reuse = true },
           { name = "Spells to Track", reuse = true },
           { name = "Requests", reuse = true },

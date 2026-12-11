@@ -260,7 +260,7 @@ end
 local function OpenDropdownMenu(btn)
     local menuHeight = btn._menuHeight
     if type(menuHeight) == "function" then menuHeight = menuHeight() end
-    btn._menu = ns.DropdownMenu(btn, function(desc) FillDropdown(btn, desc) end, menuHeight or MENU_HEIGHT)
+    btn._menu = ns.DropdownMenu(btn, function(desc) FillDropdown(btn, desc) end, menuHeight or MENU_HEIGHT, btn._search)
 end
 
 local function CloseDropdownMenu(btn)

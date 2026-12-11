@@ -1,4 +1,4 @@
--- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, Naowh's presets, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, sharing with the raid, the boss bars, the marker bar, the Raid List, and the boss debuff icons.
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, the fight probe, the marker bar and the Raid List.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -17,7 +17,6 @@ local BAR_WIDTH_RANGE, BAR_HEIGHT_RANGE = { 120, 600, 1 }, { 14, 60, 1 }
 local ICON_RANGE, CIRCLE_RANGE = { 24, 128, 1 }, { 32, 160, 1 }
 local MARKER_RANGE, MARKER_SPACING_RANGE = { 16, 48, 1 }, { 0, 16, 1 }
 local PULL_RANGE = { 3, 30, 1 }
-local DEBUFF_MAX_RANGE = { 1, 10, 1 }
 local X_RANGE, Y_RANGE = { -2600, 2600, 1 }, { -900, 900, 1 }
 local TEXT_OFFSET_RANGE = { -100, 100, 1 }
 local VOICE = { { naowh = "Naowh", tts = "Text-to-speech" }, { "naowh", "tts" } }
@@ -25,25 +24,16 @@ local GROW_LIST = { { down = "Down", up = "Up" }, { "down", "up" } }
 local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" }, { "right", "left", "down", "up" } }
 local SHAPE = { { ring = "Ring", disc = "Disc" }, { "ring", "disc" } }
 local NEEDS_LIST = "Needs Raid List"
-local NEEDS_BOSS_DEBUFFS, NEEDS_TANK_DEBUFFS = "Needs Boss Debuffs on Me", "Needs Tank Debuffs"
-local NEEDS_BARS = "Needs Boss Bars"
-local EMPH_RANGE = { 3, 30, 1 }
+local DIALOG_CVAR = "Sound_DialogVolume"
 local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
 local NEEDS_POWER, NEEDS_ROLE = "Needs Encounter Power Bar", "Needs Raid Role Check"
-local ORDER = { move = 5, presets = 7, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, power = 52,
-    roleCheck = 55, probe = 60, bossBar = 10, bossEmph = 20 }
+local ORDER = { move = 5, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, power = 52,
+    roleCheck = 55, probe = 60 }
 
 local function On() return RT.On() end
 local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
-local function HasPresets() return RT.On() and RT.Alerts.HasPresets() end
-
-local function RestorePresets()
-    local count = RT.Alerts.RestorePresets()
-    RT.Print(count == 0 and "Every preset is already in your reminders."
-        or ("%d preset reminder%s put back."):format(count, count == 1 and "" or "s"))
-end
 
 local function TextLook(prefix, needs, why)
     return Look(prefix, { text = true, size = SIZE_RANGE, needs = needs or On, why = why or OFF })
@@ -61,33 +51,12 @@ local function Offset(prefix, axis, needs, why)
         end }
 end
 
-local function BossLook(prefix)
-    local needs = Needs("bossBars")
-    local rows = {
-        Group("Size"),
-        { key = prefix .. "Width", label = "Width", slider = BAR_WIDTH_RANGE, needs = needs, why = NEEDS_BARS },
-        { key = prefix .. "Height", label = "Height", slider = BAR_HEIGHT_RANGE, needs = needs, why = NEEDS_BARS },
-        { key = prefix .. "Spacing", label = "Spacing", slider = SPACING_RANGE, needs = needs, why = NEEDS_BARS },
-        { key = prefix .. "Grow", label = "Grow", choice = GROW_LIST, needs = needs, why = NEEDS_BARS },
-        { key = prefix .. "Color", label = "Bar Color", colour = true, needs = needs, why = NEEDS_BARS },
-        { key = prefix .. "TextColor", label = "Text Color", colour = true, needs = needs, why = NEEDS_BARS },
-        TextLook(prefix, needs, NEEDS_BARS),
-        { key = prefix .. "TextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = needs, why = NEEDS_BARS },
-        { key = prefix .. "TextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = needs, why = NEEDS_BARS },
-        Look(prefix, { bar = "Naowh Gradient", needs = needs, why = NEEDS_BARS }),
-        Group("Position"),
-        Offset(prefix, "x", needs, NEEDS_BARS),
-        Offset(prefix, "y", needs, NEEDS_BARS),
-    }
-    local flat = {}
-    for _, row in ipairs(rows) do
-        if row[1] then
-            for _, inner in ipairs(row) do flat[#flat + 1] = inner end
-        else
-            flat[#flat + 1] = row
-        end
-    end
-    return flat
+local function DialogVolume()
+    return math.floor((tonumber(GetCVar(DIALOG_CVAR)) or 1) * 100 + 0.5)
+end
+
+local function SetDialogVolume(v)
+    SetCVar(DIALOG_CVAR, v / 100)
 end
 
 if not RT.STANDALONE_ON then
@@ -105,21 +74,19 @@ if not RT.STANDALONE_ON then
     })
 
     page:Card({
-        id = "presets", name = "Naowh's Presets", order = ORDER.presets,
-        help = "Naowh's boss reminders come with the addon and are added to yours. Change or delete them freely: "
-            .. "a changed one is left as you made it when a new version comes out.",
-        rows = {
-            { label = "Put Deleted Presets Back", buttonText = "Restore", button = RestorePresets,
-              needs = HasPresets, why = "No presets yet" },
-        },
-    })
-
-    page:Card({
         id = "speech", name = "Speech", order = ORDER.speech, switch = "ttsOn",
         help = "Reminders set to TTS read their words aloud as they come up.",
         rows = {
             { key = "ttsVolume", label = "Volume", slider = VOLUME_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
             { key = "ttsRate", label = "Speed", slider = RATE_RANGE, needs = Needs("ttsOn"), why = "Needs Speech" },
+            { label = "Game Dialog Volume", slider = VOLUME_RANGE, get = DialogVolume, set = SetDialogVolume,
+              needs = Needs("ttsOn"), why = "Needs Speech",
+              help = "The game plays speech on its Dialog channel, so this is how loud it can get. Same as Dialog in the game's Sound settings." },
+            { key = "speechOnly", label = "Only Speech on Dialog", toggle = true, needs = Needs("ttsOn"), why = "Needs Speech",
+              help = "Mutes the game's own sound files (voices, music, effects) so the Dialog channel carries only speech, "
+                  .. "pings, the raid warning and ready check, and sounds from addon files; then turn Dialog up. "
+                  .. "Muting runs in the background and can take up to a minute, and lasts until you close the game. "
+                  .. "Turning it off also unmutes sounds other addons muted, until you reload." },
             { key = "countVoice", label = "Countdown Voice", choice = VOICE, needs = On, why = OFF,
               help = "Naowh needs NaowhUI_Media; without it the countdown is spoken." },
             { key = "showSpellName", label = "Spell Name When Blank", toggle = true, needs = On, why = OFF,
@@ -153,6 +120,7 @@ if not RT.STANDALONE_ON then
             { key = "barGrow", label = "Grow", choice = GROW_LIST, needs = On, why = OFF },
             { key = "barColor", label = "Bar Color", colour = true, needs = On, why = OFF },
             { key = "barTextColor", label = "Text Color", colour = true, needs = On, why = OFF },
+            { key = "barBackColor", label = "Background", colour = "alpha", needs = On, why = OFF },
             TextLook("bar"),
             { key = "barTextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
             { key = "barTextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = On, why = OFF },
@@ -193,6 +161,8 @@ if not RT.STANDALONE_ON then
             { key = "circleShape", label = "Shape", choice = SHAPE, needs = On, why = OFF },
             { key = "circleColor", label = "Color", colour = true, needs = On, why = OFF },
             { key = "circleBack", label = "Show Background", toggle = true, needs = On, why = OFF },
+            { key = "circleBackColor", label = "Background", colour = "alpha", needs = Needs("circleBack"),
+              why = "Needs Show Background" },
             { key = "circleTimer", label = "Show Timer", toggle = true, needs = On, why = OFF },
             { key = "circleTimerSize", label = "Timer Size", slider = SIZE_RANGE, needs = Needs("circleTimer"),
               why = "Needs Show Timer" },
@@ -244,32 +214,6 @@ if not RT.STANDALONE_ON then
         },
     })
 
-    local bosses = Settings.Page(RT.BOSS_PAGE, S)
-
-    bosses:Card({
-        id = "bossBar", name = "Boss Bars", order = ORDER.bossBar, switch = "bossBars",
-        help = "The game's boss timeline as bars of your own, in raids.",
-        rows = {
-            { label = "Place the Bars", buttonText = "Move", button = function() RT.Display.Unlock() end,
-              needs = Needs("bossBars"), why = NEEDS_BARS },
-            { label = "Try the Bars", buttonText = "Test", button = function() RT.BossBars.Test() end,
-              needs = Needs("bossBars"), why = NEEDS_BARS, help = "Plays the game's sample boss timeline." },
-            { key = "bossBarsHideGame", label = "Hide the Game's Timeline", toggle = true, needs = Needs("bossBars"),
-              why = NEEDS_BARS, help = "Hides the game's own boss timeline while the bars show." },
-            BossLook("bossBar"),
-        },
-    })
-
-    bosses:Card({
-        id = "bossEmph", name = "Emphasized Boss Bars", order = ORDER.bossEmph,
-        help = "A boss bar moves here, bigger, in its last seconds. Place them with Size and Move.",
-        rows = {
-            { key = "bossEmphAt", label = "Move It At", slider = EMPH_RANGE, unit = "s", needs = Needs("bossBars"),
-              why = NEEDS_BARS },
-            BossLook("bossEmph"),
-        },
-    })
-
     Settings.Page(RT.MARKERS_PAGE, S):Card({
         id = "markerBar", name = "Marker Bar", switch = "markerBar",
         help = "A bar of raid target and world markers, with Ready Check and Pull Timer buttons. In a raid it "
@@ -286,46 +230,6 @@ if not RT.STANDALONE_ON then
             { key = "markerBarPull", label = "Pull Timer", slider = PULL_RANGE, unit = "s",
               needs = Needs("markerBarButtons"), why = "Needs Ready Check and Pull" },
             Look("markerBar", { background = "card", needs = Needs("markerBar"), why = "Needs Marker Bar" }),
-        },
-    })
-
-    local debuffs = Settings.Page(RT.DEBUFFS_PAGE, S)
-    local bossOn, tankOn = Needs("bossDebuffs"), Needs("tankDebuffs")
-
-    debuffs:Card({
-        id = "bossDebuff", name = "Boss Debuffs on Me", order = 10, switch = "bossDebuffs",
-        help = "Icons for the boss debuffs on you, in raids.",
-        rows = {
-            { label = "Place the Icons", buttonText = "Move", button = function() RT.Display.Unlock() end,
-              needs = bossOn, why = NEEDS_BOSS_DEBUFFS },
-            Group("Size"),
-            { key = "bossDebuffSize", label = "Size", slider = ICON_RANGE, needs = bossOn, why = NEEDS_BOSS_DEBUFFS },
-            { key = "bossDebuffSpacing", label = "Spacing", slider = SPACING_RANGE, needs = bossOn,
-              why = NEEDS_BOSS_DEBUFFS },
-            { key = "bossDebuffMax", label = "Max Icons", slider = DEBUFF_MAX_RANGE, needs = bossOn,
-              why = NEEDS_BOSS_DEBUFFS },
-            { key = "bossDebuffGrow", label = "Grow", choice = GROW_ICONS, needs = bossOn, why = NEEDS_BOSS_DEBUFFS },
-            Group("Position"),
-            Offset("bossDebuff", "x", bossOn, NEEDS_BOSS_DEBUFFS),
-            Offset("bossDebuff", "y", bossOn, NEEDS_BOSS_DEBUFFS),
-        },
-    })
-
-    debuffs:Card({
-        id = "tankDebuff", name = "Tank Debuffs", order = 20, switch = "tankDebuffs",
-        help = "Tanks see the boss debuffs on themselves and the other tanks side by side, in raids.",
-        rows = {
-            { label = "Place the Icons", buttonText = "Move", button = function() RT.Display.Unlock() end,
-              needs = tankOn, why = NEEDS_TANK_DEBUFFS },
-            Group("Size"),
-            { key = "tankDebuffSize", label = "Size", slider = ICON_RANGE, needs = tankOn, why = NEEDS_TANK_DEBUFFS },
-            { key = "tankDebuffSpacing", label = "Spacing", slider = SPACING_RANGE, needs = tankOn,
-              why = NEEDS_TANK_DEBUFFS },
-            { key = "tankDebuffMax", label = "Max Icons", slider = DEBUFF_MAX_RANGE, needs = tankOn,
-              why = NEEDS_TANK_DEBUFFS },
-            Group("Position"),
-            Offset("tankDebuff", "x", tankOn, NEEDS_TANK_DEBUFFS),
-            Offset("tankDebuff", "y", tankOn, NEEDS_TANK_DEBUFFS),
         },
     })
 
