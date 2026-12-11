@@ -30,7 +30,7 @@ local KEYS = {
     personalBuffsSeconds = true, battleShoutSeconds = true,
     consumablesMaxHide = true, raidBuffsMaxHide = true, personalBuffsMaxHide = true,
     onlyIfCarried = true, carriedPicks = true, consumablePicks = true, groupPicks = true, hideResting = true,
-    buffsHideCombat = true,
+    buffsHideCombat = true, consumablesRow = true, consumablesRowUp = true,
     raidBuffs = true, raidBuffsOwn = true, raidBuffPicks = true, iconSize = true,
     buffIconMode = true, raidBuffRange = true, raidBuffRangeHide = true, hideBlessingsOnPaladin = true,
     personalBuffs = true, personalBuffPicks = true, personalBuffExtra = true, thornsTankOnly = true, weaponEnhancements = true, leftClickMainHand = true, sleepingBag = true,
@@ -219,13 +219,16 @@ end
 local function Show(list)
     claimGUID, claimCell = nil, nil
     local size = S.Get("iconSize")
-    local moving, shown, bag = false, 0, false
+    local split = S.Get("consumablesRow")
+    local moving, shown, bag, main, extra = false, 0, false, 0, 0
     for _, entry in ipairs(list) do
         local inRange = entry.rangeUnits and R.InRange(entry)
         if not Hides(entry, inRange) then
             shown = shown + 1
             local cell = GetCell(shown)
-            Cell.Place(cell, frame, shown, size, entry.icon, entry.count)
+            local below = split and entry.consumable
+            if below then extra = extra + 1 else main = main + 1 end
+            Cell.Place(cell, frame, below and extra or main, size, entry.icon, entry.count, Cell.Line(entry.consumable))
             cell.rangeIn, cell.rangeMissing = nil, nil
             cell.items, cell.spells, cell.key, cell.tip = entry.items, entry.spells, entry.key, entry.tip
             cell.spell, cell.single, cell.solo = entry.spell, entry.single, entry.solo
@@ -247,7 +250,8 @@ local function Show(list)
         cells[i]:Hide()
     end
     bagShown = bag
-    Cell.Fit(frame, shown, size)
+    Cell.Fit(frame, math.max(main, extra), size, Cell.Lines())
+    if split then Cell.Center(frame, { unpack(cells, 1, shown) }, size, main, extra) end
     if moving then
         rangeList = list
         rangeTicker = C_Timer.NewTicker(RANGE_INTERVAL, OnRangeTick)
@@ -263,7 +267,8 @@ local function PreviewList()
         local spell = p.raid and R.RaidSample() or p.spell
         if p.item or spell then
             list[#list + 1] = { icon = p.item and C_Item.GetItemIconByID(p.item) or C_Spell.GetSpellTexture(spell),
-                count = p.raid and S.Get("raidBuffRange") and ("1/" .. p.count) or p.count }
+                count = p.raid and S.Get("raidBuffRange") and ("1/" .. p.count) or p.count,
+                consumable = p.kind ~= nil }
         end
     end
     return list

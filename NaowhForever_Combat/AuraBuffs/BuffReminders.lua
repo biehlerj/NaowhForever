@@ -1076,6 +1076,7 @@ function Reminders.Collect()
         Consumables(list, buffs)
         if S.Get("otherBuffs") then OtherBuffs(list, buffs) end
         if S.Get("weaponEnhancements") then WeaponEnhancement(list) end
+        for _, entry in ipairs(list) do entry.consumable = true end
     end
     if S.Get("sleepingBag") then SleepingBag(list, buffs, zone) end
     if S.Get("elementalAttractor") then Attractor(list, buffs, zone) end

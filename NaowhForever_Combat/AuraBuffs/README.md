@@ -167,6 +167,11 @@ NaowhForever_Combat/AuraBuffs/
   buttons are secure, so addon code cannot hide it then; a `[combat] hide; show` visibility state driver can, as
   on the Top Bar. Unlock Mode and turning it off take the driver away so the row shows. It hides the Consumable
   Timers too, since they live on the row.
+- Consumables on Their Own Row (`consumablesRow`, off by default) is a raid lead's ask: what the consumables
+  switches cover (food, flasks, elixirs, scrolls, Other Buffs and the weapon enhancement, `entry.consumable`)
+  goes on a second line and everything else stays on the first. Grow Upward (`consumablesRowUp`) puts that line
+  above the first. While it is on the row is always two lines tall, so the first line does not move as
+  consumables come and go, and the HUD Editor's mover covers both.
 - Hide in the World at Level 60 (`consumablesMaxHide`, `raidBuffsMaxHide`, `personalBuffsMaxHide`, off by
   default) is Robin's: while levelling you want the reminders out in the world, at 60 maybe only in dungeons and
   raids. From level `MAX_LEVEL` (60, Forever's cap) it hides that kind in the open world only: Dungeons, Raids and

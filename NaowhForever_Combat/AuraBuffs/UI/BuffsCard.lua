@@ -34,6 +34,7 @@ local NEEDS_WEAPON = ns.L("Needs Weapon Enhancement Reminder")
 local NEEDS_RANGE = ns.L("Needs Show Buff Range")
 local NEEDS_THORNS = ns.L("Needs Thorns")
 local NEEDS_PROFESSIONS = ns.L("Needs Profession Cooldown Reminders")
+local NEEDS_ROW = ns.L("Needs Consumables on Their Own Row")
 local TEXT_WEAPON = "Weapon Enhancement"
 local TEXT_AT_60 = "Hide in the World at Level 60"
 local TEXT_CARRIED = "Off: a reminder even with none in your bags, so you know to buy some."
@@ -70,6 +71,7 @@ local PersonalBuffsOn = A.Needs("personalBuffs")
 local WeaponOn = A.Needs("weaponEnhancements")
 local OtherOn = A.Needs("otherBuffs")
 local ProfessionsOn = A.Needs("professionCooldowns")
+local RowOn = A.Needs("consumablesRow")
 
 local function RangeOn()
     return RaidBuffsOn() and S.Get("raidBuffRange") and true or false
@@ -118,15 +120,21 @@ local function PaintPreview(shot, state)
     local raid = ShownIn("raidBuffs", state) and R.RaidSample()
     local personal = state ~= "resting" and ShownIn("personalBuffs", state) and PersonalSample()
     local bag = state == "world" and S.Get("sleepingBag")
-    local n = 0
-    local function Put(cell, icon, count)
+    local split = S.Get("consumablesRow")
+    local n, main, extra, placed = 0, 0, 0, {}
+    local function Put(cell, icon, count, consumable)
         n = n + 1
-        Cell.Place(cell, shot.row, n, size, icon, count)
+        placed[n] = cell
+        local below = split and consumable
+        if below then extra = extra + 1 else main = main + 1 end
+        Cell.Place(cell, shot.row, below and extra or main, size, icon, count, Cell.Line(consumable))
     end
     for i = 1, RAID_SAMPLE - 1 do
         local p = PREVIEW[i]
         local on = consumables and R.ConsumablePicked(p.kind)
-        if on then Put(shot.cells[i], p.item and C_Item.GetItemIconByID(p.item) or C_Spell.GetSpellTexture(p.spell), p.count) end
+        if on then
+            Put(shot.cells[i], p.item and C_Item.GetItemIconByID(p.item) or C_Spell.GetSpellTexture(p.spell), p.count, true)
+        end
         shot.cells[i]:SetShown(on)
     end
     if bag then Put(shot.bag, C_Item.GetItemIconByID(SLEEPING_BAG)) end
@@ -139,7 +147,8 @@ local function PaintPreview(shot, state)
         Put(raidCell, C_Spell.GetSpellTexture(raid), S.Get("raidBuffRange") and ("1/" .. count) or count)
     end
     raidCell:SetShown(raid and true or false)
-    Cell.Fit(shot.row, n, size)
+    Cell.Fit(shot.row, math.max(main, extra), size, Cell.Lines())
+    if split then Cell.Center(shot.row, placed, size, main, extra) end
     Fit(shot)
     shot.note:SetText(n == 0 and TEXT_NOTHING or "")
 end
@@ -370,6 +379,10 @@ rows[#rows + 1] = { key = "buffGlow", label = "Glow", toggle = true, needs = Ena
 rows[#rows + 1] = A.GlowRows("buffGlow")
 rows[#rows + 1] = Group("Size")
 rows[#rows + 1] = { key = "iconSize", label = "Icon Size", slider = ICON_RANGE, needs = Enabled, why = OFF }
+rows[#rows + 1] = { key = "consumablesRow", label = "Consumables on Their Own Row", toggle = true, needs = Enabled,
+    why = OFF, help = "Puts consumable reminders on a second row, apart from your buffs." }
+rows[#rows + 1] = { key = "consumablesRowUp", label = "Grow Upward", toggle = true, needs = RowOn, why = NEEDS_ROW,
+    help = "Puts the consumables row above your buffs instead of below." }
 rows[#rows + 1] = { key = "buffIconMode", label = "Icon", choice = ICON_MODES, needs = Enabled, why = OFF,
     help = "Default: the item you carry, or the kind's usual icon. Last Used: the icon of the food, flask, "
         .. "elixir, scroll or weapon item you used last." }

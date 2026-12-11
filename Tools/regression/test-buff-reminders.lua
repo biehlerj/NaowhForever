@@ -3273,6 +3273,52 @@ do
     Check("the Top Bar's list reads the saved time", #listed == 1 and listed[1] > 0 and listed[1] <= HOUR, true)
 end
 
+-- Consumables on Their Own Row: off, one row; on, consumables on a second row below or, growing up, above.
+do
+    local t = Fixture({ settings = { raidBuffs = true }, instance = "raid", bags = { 13931, 13510 },
+        group = "party", units = { player = "MAGE", party1 = "WARRIOR", party2 = "PRIEST" },
+        known = { [1460] = true, [7302] = true }, auras = { player = {}, party1 = {}, party2 = {} } })
+    local function Layout()
+        local root
+        for _, f in ipairs(t.frames) do if rawget(f, "mover") then root = f end end
+        local out = {}
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "icon") and rawget(f, "count") and f.shown and f.parent == root then
+                out[#out + 1] = ("%s@%d,%d"):format(f.icon.texture, f.x, f.y)
+            end
+        end
+        return table.concat(out, " ") .. (" = %dx%d"):format(root.width, root.height)
+    end
+    t.Login()
+    Check("off: one row", Layout(), "item:13931@0,0 item:13510@40,0 spell:7302@80,0 spell:10157@120,0 = 156x36")
+    t.Set("consumablesRow", true)
+    Check("on: consumables on a second row below",
+        Layout(), "item:13931@0,-40 item:13510@40,-40 spell:7302@0,0 spell:10157@40,0 = 76x76")
+    t.Set("consumablesRowUp", true)
+    Check("growing up: consumables above",
+        Layout(), "item:13931@0,0 item:13510@40,0 spell:7302@0,-40 spell:10157@40,-40 = 76x76")
+    t.state.auras.player = { { 1249520, 1800, 3600 }, { 17628, 3600, 3600 } }
+    t.Fire("UNIT_AURA", "player")
+    t.Advance(0.5)
+    Check("no consumables missing: the buffs stay on their line", Layout(), "spell:7302@0,-40 spell:10157@40,-40 = 76x76")
+    t.Set("consumablesRow", false)
+    Check("off again: one row", Layout(), "spell:7302@0,0 spell:10157@40,0 = 76x36")
+    t.Set("consumablesRow", true)
+    t.Set("consumablesRowUp", false)
+    t.ns.ShowUnlockMode()
+    Check("the HUD Editor preview splits too", Layout(), "spell:1248406@0,-40 item:13510@40,-40 item:13454@80,-40 "
+        .. "item:10306@120,-40 spell:10157@60,0 = 156x76")
+    t.ns.HideUnlockMode()
+    local p = Fixture({ page = true, settings = { consumablesRow = true }, units = { player = "MAGE" },
+        known = { [1460] = true } })
+    local card = p.ns.Shared.Settings.pages["AuraBuffs/Settings"].cards.buffs
+    local shot = card.studio.new(p.ns.Shared.Settings)
+    card.studio.paint(shot, "raid")
+    Check("the card's preview puts a consumable on the second row", shot.cells[1].y, -40)
+    Check("and its personal buff on the first", shot.personal.y, 0)
+    Check("two rows tall", shot.row.height, 76)
+end
+
 if failures > 0 then
     print(failures .. " failure(s)")
     os.exit(1)
