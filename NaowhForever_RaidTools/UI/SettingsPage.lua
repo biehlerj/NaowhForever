@@ -219,10 +219,12 @@ if not RT.STANDALONE_ON then
 
     page:Card({
         id = "roleCheck", name = "Raid Role Check", order = ORDER.roleCheck, switch = "roleCheck",
-        help = "Says your raid role as you enter a raid, and warns you when you have none.",
+        help = "Says your raid role and shows the raid's difficulty as you enter a raid, and warns you when you have no role.",
         rows = {
             { label = "Check Your Role", buttonText = "Check", button = function() RT.RoleCheck.Say() end,
               needs = Needs("roleCheck"), why = NEEDS_ROLE },
+            { key = "roleCheckDifficulty", label = "Show Raid Difficulty", toggle = true, needs = Needs("roleCheck"),
+              why = NEEDS_ROLE, help = "Shows the raid's difficulty on screen as you enter a raid." },
         },
     })
 

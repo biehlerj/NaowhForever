@@ -556,6 +556,33 @@ do
     Alerts = Seeded("", kept)
     Check(Mine(Alerts, key) ~= nil, "a changed one stays")
 
+    local maker = {}
+    local B = Seeded(nil, maker)
+    local function Make(name, spell)
+        local alert = B.New()
+        alert.name, alert.boss, alert.encounterID, alert.spellID, alert.times = name, "Onyxia", 1084, spell, { 300 }
+        return B.Add(alert)
+    end
+    local berserk = Make("Berserk", 26662)
+    local w1 = B.Export(B.List())
+    local call, other = Make("Berserk in 30", 26662), Make("Deep Breath", 17086)
+    local w2 = B.Export(B.List())
+    local function Upgrade(change)
+        local account = {}
+        local A = Seeded(w1, account)
+        change(A, Mine(A, berserk.preset))
+        return Seeded(w2, account)
+    end
+    B = Upgrade(function() end)
+    Check(Mine(B, call.preset).enabled and Mine(B, other.preset).enabled,
+        "a new preset arrives on beside one the player kept")
+    B = Upgrade(function(_, mine) mine.enabled = false end)
+    Check(not Mine(B, call.preset).enabled, "and off when the player turned off that ability on that boss")
+    Check(Mine(B, other.preset).enabled, "another ability's new preset still arrives on")
+    B = Upgrade(function(A, mine) A.Remove(mine) end)
+    Check(not Mine(B, call.preset).enabled and Mine(B, other.preset).enabled,
+        "a deleted one counts as turned off")
+
     local _, imported = Alerts.Import(v1)
     Check(imported.preset == nil, "an imported reminder is the player's own, not a preset")
     Check(Alerts.Duplicate(Mine(Alerts, key)).preset == nil, "and so is a copy")

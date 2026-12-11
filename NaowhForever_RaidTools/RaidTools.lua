@@ -26,7 +26,7 @@ local S = ns.UI.ModuleSettings("raidTools", {
     markerBarPos = { point = "CENTER", relPoint = "CENTER", x = -160, y = 340 },
     raidList = F.raidList, raidListOpen = "raid",
     powerBar = F.powerBar, powerPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 260 },
-    roleCheck = F.roleCheck,
+    roleCheck = F.roleCheck, roleCheckDifficulty = true,
     bossDebuffs = F.bossDebuffs, bossDebuffSize = 44, bossDebuffSpacing = 4, bossDebuffMax = 6,
     bossDebuffGrow = "right", bossDebuffPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = -150 },
     tankDebuffs = F.tankDebuffs, tankDebuffSize = 36, tankDebuffSpacing = 4, tankDebuffMax = 4,

@@ -1,7 +1,7 @@
 -- Run with Lua 5.1 from the repository root: Raid Tools' Encounter Power Bar and Raid Role Check. Off, neither
 -- listens to anything; the bar shows on UNIT_POWER_BAR_SHOW in a raid, follows the power and hides on
 -- UNIT_POWER_BAR_HIDE, and its Size and Move handle follows its switch; the role check speaks once per zone-in
--- to a raid and warns when the role is NONE.
+-- to a raid and warns when the role is NONE, and shows the raid's difficulty on that zone-in.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -34,7 +34,7 @@ function Widget:CreateFontString() return NewWidget(self) end
 local function Fixture(settings, realDisplay)
     local saved, frames, printed, shown, sounds, fonts = {}, {}, {}, {}, {}, {}
     for k, v in pairs(settings or {}) do saved[k] = v end
-    local world = { instanceType = "raid", role = "DAMAGER", power = 40, max = 100 }
+    local world = { instanceType = "raid", role = "DAMAGER", power = 40, max = 100, difficulty = "25 Player (Heroic)" }
     local env = setmetatable({}, { __index = _G })
     env.C_AddOns = { DoesAddOnExist = function() return false end, GetAddOnEnableState = function() return 0 end }
     env.CreateFrame = function(_, _, parent)
@@ -43,7 +43,7 @@ local function Fixture(settings, realDisplay)
         return frame
     end
     env.Enum = { PowerType = { Alternate = 10 } }
-    env.GetInstanceInfo = function() return "Hyjal Summit", world.instanceType end
+    env.GetInstanceInfo = function() return "Hyjal Summit", world.instanceType, 6, world.difficulty end
     env.IsInInstance = function() return world.instanceType ~= "none", world.instanceType end
     env.IsInGroup = function() return true end
     env.GetUnitPowerBarInfo = function(unit) assert(unit == "player"); return world.bar end
@@ -202,7 +202,7 @@ end
 
 -- The role check
 do
-    local f = Fixture()
+    local f = Fixture({ roleCheckDifficulty = false })
     f.Fire("PLAYER_ENTERING_WORLD", true, false)
     Check(#f.printed == 1 and f.printed[1]:find("Your raid role is Damage.", 1, true), "entering a raid says your role")
     Check(#f.shown == 0 and #f.sounds == 0, "with no warning when you have one")
@@ -227,6 +227,37 @@ do
     f.world.instanceType = "raid"
     f.Fire("PLAYER_ENTERING_WORLD", false, false)
     Check(#f.printed == 2 and #f.shown == 1, "turned off, it says nothing")
+end
+
+-- The raid difficulty
+do
+    local f = Fixture()
+    Check(f.RT.Settings.Get("roleCheckDifficulty") == true, "the difficulty is shown by default")
+    f.Fire("PLAYER_ENTERING_WORLD", true, false)
+    Check(#f.printed == 2 and f.printed[2]:find("Raid difficulty: 25 Player (Heroic)", 1, true),
+        "entering a raid says its difficulty after your role")
+    Check(#f.shown == 1 and f.shown[1].text == "Raid difficulty: 25 Player (Heroic)" and #f.sounds == 0,
+        "on screen, with no sound")
+    f.Fire("PLAYER_ENTERING_WORLD", false, false)
+    Check(#f.shown == 1, "once per zone-in")
+    f.world.instanceType = "none"
+    f.Fire("PLAYER_ENTERING_WORLD", false, false)
+    f.world.instanceType = "raid"
+    f.Fire("PLAYER_ENTERING_WORLD", false, true)
+    Check(#f.shown == 1, "not on a reload inside a raid")
+    f.RT.Settings.Set("roleCheckDifficulty", false)
+    f.world.instanceType = "none"
+    f.Fire("PLAYER_ENTERING_WORLD", false, false)
+    f.world.instanceType = "raid"
+    f.Fire("PLAYER_ENTERING_WORLD", false, false)
+    Check(#f.printed == 3 and #f.shown == 1, "with Show Raid Difficulty off, only the role is said")
+    f.RT.Settings.Set("roleCheckDifficulty", true)
+    f.RT.Settings.Set("roleCheck", false)
+    f.world.instanceType = "none"
+    f.Fire("PLAYER_ENTERING_WORLD", false, false)
+    f.world.instanceType = "raid"
+    f.Fire("PLAYER_ENTERING_WORLD", false, false)
+    Check(#f.printed == 3 and #f.shown == 1, "with the role check off, the difficulty is not shown either")
 end
 
 print(("test-raid-power-role: %d checks passed"):format(checks))

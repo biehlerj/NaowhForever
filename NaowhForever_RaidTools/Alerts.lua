@@ -450,6 +450,16 @@ local function Find(list, key)
     end
 end
 
+local function Dropped(db, shipped, preset)
+    for _, other in ipairs(shipped) do
+        if preset.spellID and other.preset ~= preset.preset and db.presets[other.preset] and other.spellID == preset.spellID
+            and other.encounterID == preset.encounterID then
+            local _, mine = Find(db.alerts, other.preset)
+            if not mine or not mine.enabled then return true end
+        end
+    end
+end
+
 function Seed()
     local db = RT.Data()
     local list = db.alerts
@@ -459,7 +469,10 @@ function Seed()
         local seeded = db.presets[key]
         local i, mine = Find(list, key)
         if seeded == nil then
-            if not mine then Alerts.Add(preset) end
+            if not mine then
+                if Dropped(db, shipped, preset) then preset.enabled = false end
+                Alerts.Add(preset)
+            end
             db.presets[key] = line
         elseif seeded ~= line then
             if mine and Same(mine) == seeded then

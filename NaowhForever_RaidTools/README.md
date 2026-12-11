@@ -39,8 +39,8 @@ NaowhForever_RaidTools/
                                (RT.Probe)
   AuraSounds.lua               reminders that sound when their debuff is on you, through the game's aura sounds
                                (RT.AuraSounds)
-  RoleCheck.lua                says your raid role once as you enter a raid, and warns when it is none
-                               (RT.RoleCheck)
+  RoleCheck.lua                says your raid role once as you enter a raid, warns when it is none, and
+                               shows the raid's difficulty (RT.RoleCheck)
   Markers.lua                  the marker bar (RT.Markers)
   RaidList.lua                 the Raid List: each character's consumables, counted in bags and bank, and
                                when its window opens on its own (RT.RaidList)
@@ -102,7 +102,9 @@ NaowhForever_RaidTools/
   maker's character and its ID) that it keeps, and `raidTools.presets` keeps the line last seeded per key.
   So a preset is added once, deleting it keeps it gone (Settings, Naowh's Presets, Restore puts it back),
   a new version replaces a copy only while the player has not changed it (turning it on or off does not
-  count), and one taken out of the file leaves with it on the same terms. Import and Duplicate drop the
+  count), and one taken out of the file leaves with it on the same terms. A new preset arrives turned off
+  when the player turned off or deleted an earlier preset with the same spell on the same boss. Import and
+  Duplicate drop the
   key, so a shared or copied reminder is the player's own. To ship Naowh's reminders: /nf raid, All
   Reminders, Export all on his account, and paste the lines in place of the file's old ones.
 - A cast reminder counts its boss spell's casts on boss1 to boss5 only. A cast that starts and then
@@ -133,7 +135,9 @@ NaowhForever_RaidTools/
   `roleCheck`), on by default, since each does nothing outside a raid.
 - The Raid Role Check runs on `PLAYER_ENTERING_WORLD`: arriving in a raid instance from outside one is a
   zone-in, and a reload inside one is not. It skips players not in a group, and a role of `NONE`
-  also shows as a text reminder for 8 seconds with the raid warning sound.
+  also shows as a text reminder for 8 seconds with the raid warning sound. On the same zone-in, in a group
+  or not, `roleCheckDifficulty` (on by default) shows `GetInstanceInfo`'s difficulty name as a text
+  reminder for 8 seconds, without a sound.
 - The boss debuff icons are the game's `AuraContainer`, one per unit, with a `HARMFUL` group filtered by
   `isBossAura`: the game picks and draws the debuffs, so they keep working while aura data is secret and
   the addon reads no aura. Which debuffs show is the game's boss-aura flag on the spell, not a list of ours.

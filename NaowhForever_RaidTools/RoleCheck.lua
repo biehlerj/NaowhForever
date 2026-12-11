@@ -1,4 +1,4 @@
--- RoleCheck.lua: on entering a raid instance, says once which raid role you are assigned, and warns on screen when you have none (RT.RoleCheck).
+-- RoleCheck.lua: on entering a raid instance, says once which raid role you are assigned, warns on screen when you have none, and shows the raid's difficulty (RT.RoleCheck).
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -9,6 +9,7 @@ local SOUND_CHANNEL = "Master"
 local ROLES = { TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage" }
 local TEXT_ROLE = "Your raid role is %s."
 local TEXT_NONE = "You have no raid role. Set one before the pull."
+local TEXT_DIFFICULTY = "Raid difficulty: %s"
 
 local inRaid = false
 local events
@@ -28,11 +29,21 @@ function RoleCheck.Say()
     PlaySound(SOUNDKIT.RAID_WARNING, SOUND_CHANNEL)
 end
 
+local function ShowDifficulty()
+    local _, instanceType, _, difficulty = GetInstanceInfo()
+    if instanceType ~= "raid" or not difficulty or difficulty == "" then return end
+    local text = ns.L(TEXT_DIFFICULTY, difficulty)
+    RT.Print(text)
+    RT.Display.Show({ text = text, display = "Text", hideTimer = true }, WARN_SECONDS, true)
+end
+
 local function OnEnteringWorld(_, _, _, reloading)
     local _, instanceType = IsInInstance()
     local entered = instanceType == "raid" and not inRaid
     inRaid = instanceType == "raid"
-    if entered and not reloading and IsInGroup() then RoleCheck.Say() end
+    if not entered or reloading then return end
+    if IsInGroup() then RoleCheck.Say() end
+    if S.Get("roleCheckDifficulty") then ShowDifficulty() end
 end
 
 local function Apply()
