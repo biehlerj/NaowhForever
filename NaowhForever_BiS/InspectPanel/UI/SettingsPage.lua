@@ -33,6 +33,8 @@ local rows = {
       help = "Their Gear Score at the top of the panel, with yours under it." },
     { key = "inspectPanelShareBis", label = "Share Your BiS", toggle = true, always = true, hidden = ns.CHINA,
       help = "Shows your BiS stars to players who inspect you with Naowh Forever." },
+    { key = "inspectPanelEnchantText", label = "Enchant Text", toggle = true,
+      help = "Each enchant's effect in green beside its slot, such as +4 Stats." },
 }
 if ns.FEATURE_BADGES == BADGES_LIVE then
     table.insert(rows, 1, { key = "inspectPanelBadge", label = "Supporter Badge", toggle = true,

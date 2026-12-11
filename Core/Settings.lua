@@ -135,7 +135,7 @@ local S = UI.ModuleSettings("qol", {
     characterPanelScore = true, characterPanelBadge = true, characterPanelStats = "spec",
     characterPanelLevelBest = false, characterPanelTookOver = false, characterPanelAsked = false,
     inspectPanel = F.inspectPanel, inspectPanelScore = true, inspectPanelBadge = true, inspectPanelShareBis = true,
-    inspectPanelTookOver = false, inspectPanelAsked = false,
+    inspectPanelEnchantText = true, inspectPanelTookOver = false, inspectPanelAsked = false,
     groupInspect = F.groupInspect, groupInspectShare = F.groupInspectShare, groupInspectSort = "score", groupInspectView = "gear",
     xpBar = F.xpBar, xpBarLeftText = "level", xpBarCenterText = "xp", xpBarRightText = "percent",
     xpBarTopLeft = "played", xpBarTopRight = "none", xpBarBottomLeft = "pace",

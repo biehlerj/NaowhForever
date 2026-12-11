@@ -4,6 +4,7 @@ local ns = _G.NaowhForever
 local IP = ns.InspectPanel
 local CP = ns.CharacterPanel
 local B = ns.BiS
+local S = ns.QoLSettings
 local SW = ns.StatWeights
 local Shared = ns.Shared
 local Items, Parts, St = Shared.Items, Shared.Parts, Shared.Style
@@ -13,6 +14,9 @@ local GetInventoryItemLink = GetInventoryItemLink
 local GetDetailedItemLevelInfo = C_Item.GetDetailedItemLevelInfo
 
 local MAIN, OFF = 16, 17
+local LEGS = 7
+-- The game's inspect slot buttons carry no IsLeftSide, unlike the character panel's.
+local LEFT = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [9] = true, [15] = true, [19] = true }
 local BARE_TIP = ns.L("No enchant")
 local SLOT_BUTTON = "Inspect%sSlot"
 local NO_ITEM = IP.NO_ITEM
@@ -39,6 +43,7 @@ local function Paint(over)
     Parts.PaintItemMarks(over.marks, link and GetDetailedItemLevelInfo(link), id and IP.TheirRank(guid, slot, id),
         id and Parts.IsForever(FOREVER_KIND, id), fresh and gear.up[slot] ~= nil)
     over.bare:SetShown(fresh and gear.bare[slot] == true)
+    if over.enchant then B.View.PaintEnchantText(over.enchant, link, S.Get("inspectPanelEnchantText"), false) end
 end
 
 local function PaintAll()
@@ -123,6 +128,10 @@ local function Install()
         if button then
             local over = CP.SlotOver(button, slot)
             over.bare = B.View.EnchantBadge(over, { color = St.WARN_RGB, tip = BARE_TIP })
+            if B.Enchants.SLOTS[slot] or slot == LEGS then
+                over.enchant = B.View.EnchantText(over)
+                CP.PlaceText(over.enchant, button, slot, LEFT[slot])
+            end
             overs[button] = over
         end
     end

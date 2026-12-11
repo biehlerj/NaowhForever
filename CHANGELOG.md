@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Inspect Panel: each enchanted slot shows its enchant beside it in green, as on your character
+  panel; on by default (/nf, Character & Gear, Character & Inspect, Inspect Panel, Enchant Text).
+
 ## 1.9.7
 
 ### Changed

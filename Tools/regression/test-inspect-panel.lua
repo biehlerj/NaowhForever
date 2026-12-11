@@ -147,7 +147,8 @@ local S = {
     Default = function(key) return QOL_DEFAULTS[key] end,
 }
 state.values = { enabled = true, characterPanel = false, inspectPanel = false, inspectPanelScore = true,
-    inspectPanelBadge = true, inspectPanelShareBis = false, naowhScoreCompare = "max" }
+    inspectPanelBadge = true, inspectPanelShareBis = false, inspectPanelEnchantText = true,
+    naowhScoreCompare = "max" }
 
 local SCORE = { player = 26.4 }
 local COMPLETE = { player = true }
@@ -226,6 +227,10 @@ ns.BiS = {
             return badge
         end,
         PaintEnchantBadge = NOTHING,
+        EnchantText = function(parent) return Frame(parent) end,
+        PaintEnchantText = function(text, link, enchanted, bare)
+            text.link, text.enchanted, text.bare = link, enchanted, bare
+        end,
     },
 }
 -- One enchant, for a chest (INVTYPE_CHEST, inventory type 5): a chest can be enchanted, a neck or
@@ -485,6 +490,12 @@ check("the green arrow on what would be an upgrade for you, only there", f.marks
     and h.marks.up.shown == false)
 check("an orange dot on a slot an enchanter could enchant that has none", c.bare.shown == true
     and c.bare.opts.tip == "No enchant" and n.bare.shown == false and f.bare.shown == false)
+check("enchant text beside a slot that takes one, right of a left-side slot", c.enchant.link ~= nil
+    and c.enchant.enchanted == true and c.enchant.bare == false and c.enchant.points.LEFT == chest
+    and f.enchant.points.RIGHT == feet and h.enchant == nil)
+S.Set("inspectPanelEnchantText", false)
+check("Enchant Text off: painted without it", c.enchant.enchanted == false)
+S.Set("inspectPanelEnchantText", true)
 tooltip.owner = feet
 tooltip.lines = {}
 state.itemTooltip(tooltip)
@@ -910,7 +921,7 @@ local function Card(flag)
 end
 local offCard, offStore = Card(0)
 check("flag 0: no badge row, the score row first", offCard.rows[1].key == "inspectPanelScore"
-    and #offCard.rows == 2 and offCard.summary(offStore) == "With their Gear Score")
+    and #offCard.rows == 3 and offCard.rows[3].key == "inspectPanelEnchantText" and offCard.summary(offStore) == "With their Gear Score")
 local onCard, onStore = Card(1)
 check("flag 1: the badge row first; Share Your BiS works with the card off", onCard.rows[1].key == "inspectPanelBadge"
     and onCard.rows[3].key == "inspectPanelShareBis" and onCard.rows[3].always == true

@@ -14,9 +14,7 @@ local PaintEdge, FadeSlot, CropSlot, SlotOver = CP.PaintEdge, CP.FadeSlot, CP.Cr
 local NO_AMMO = 0
 local SLOT_BUTTON = "Character%sSlot"
 local FOREVER_KIND = B.C.FOREVER_KIND
-local OFF_HAND = 17
 local LEGS = 7
-local TEXT_GAP = 6
 
 local overs = {}
 local installed = false
@@ -63,24 +61,12 @@ local function SlotUpdated(button)
     Paint(over)
 end
 
-local function PlaceText(text, button, slot)
-    if slot == OFF_HAND then
-        text:SetPoint("BOTTOM", button, "TOP", 0, TEXT_GAP)
-    elseif button.IsLeftSide then
-        text:SetPoint("LEFT", button, "RIGHT", TEXT_GAP, 0)
-        text:SetJustifyH("LEFT")
-    else
-        text:SetPoint("RIGHT", button, "LEFT", -TEXT_GAP, 0)
-        text:SetJustifyH("RIGHT")
-    end
-end
-
 local function Over(button, slot)
     local over = SlotOver(button, slot)
     over.wand = B.View.EnchantBadge(over)
     if B.Enchants.SLOTS[slot] or slot == LEGS then
         over.enchant = B.View.EnchantText(over)
-        PlaceText(over.enchant, button, slot)
+        CP.PlaceText(over.enchant, button, slot, button.IsLeftSide)
     end
     return over
 end
