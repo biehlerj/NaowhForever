@@ -309,6 +309,7 @@ local function GroupHead(i, y, name, list)
     local head = groupHeads[i]
     if not head then
         head = CreateFrame("Frame", nil, abilityContent)
+        head.list = list
         head:SetHeight(GROUP_HEAD)
         head:SetPoint("RIGHT")
         head.check = UI.BuildToggleControl(head, nil,
