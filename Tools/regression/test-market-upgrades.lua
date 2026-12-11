@@ -2,7 +2,8 @@
 -- price is weighed, never above your level; pieces not cached yet are asked for once; no scan or no weights say so;
 -- the list orders by the biggest upgrade, then the cheapest, or by required level, highest first; and pieces
 -- arriving redraw once, not once each; a piece's price is the one tooltips show, TSM's when TSM Prices is on; and an
--- item with "of the" versions is weighed one version at a time, keeping the best one at or under your price.
+-- item with "of the" versions is weighed one version at a time, keeping the best one at or under your price; and an
+-- upgrade whose tooltip shows a requirement you don't meet in red is left out.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -16,6 +17,7 @@ local GAIN = { [1] = 2.5, [2] = 4, [3] = 9, [4] = 4, [6] = 1 }
 local weighed, loadedAsks, timers = {}, {}, {}
 local weights = { str = 1 }
 local suffixes, LINK_GAIN = {}, {}
+local tooltips, planned = {}
 
 local ns = {
     AuctionPriceList = function() return prices end,
@@ -38,6 +40,7 @@ ns.StatWeights = {
     For = function() return weights end,
     Power = function() return 100 end,
     Level = function() return 20 end,
+    Planned = function() return planned end,
     BestGain = function(id, link, w, power)
         weighed[#weighed + 1] = link or id
         assert(w == weights and power == 100)
@@ -53,6 +56,7 @@ setfenv(fn, setmetatable({
         GetItemInfo = function(id) return "Item " .. id, nil, nil, nil, required[id] end,
         IsItemDataCachedByID = function(id) return cached[id] end,
     },
+    C_TooltipInfo = { GetItemByID = function(id) return tooltips[id] end },
     C_Timer = { After = function(_, f) timers[#timers + 1] = f end },
     UnitLevel = function() return 20 end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
@@ -142,6 +146,18 @@ Upgrades.Find(onLoaded)
 check("no version at or under your price leaves the item out", Upgrades.gains[9] == nil and Upgrades.Variant(9) == nil)
 settings.upgradesMax = 1000
 GEAR[9], prices[9], suffixes[9] = nil, nil, nil
+
+local RED, WHITE = { r = 1, g = 0.125, b = 0.125 }, { r = 1, g = 1, b = 1 }
+tooltips[4] = { lines = { { leftColor = WHITE }, { leftText = "Requires Engineering (225)", leftColor = RED } } }
+tooltips[2] = { lines = { { leftColor = WHITE }, { leftText = "Requires Engineering (225)", leftColor = WHITE } } }
+Upgrades.Find(onLoaded)
+check("a requirement you don't meet leaves an upgrade out", Upgrades.gains[4] == nil and Upgrades.Price(4) == nil)
+check("one you meet keeps it", Upgrades.gains[2] == 4)
+planned = {}
+Upgrades.Find(onLoaded)
+check("planning for another character ignores your own requirements", Upgrades.gains[4] == 4)
+planned = nil
+tooltips = {}
 
 weights = nil
 check("no weights says so", Upgrades.Find(onLoaded) == "weights" and next(Upgrades.gains) == nil)

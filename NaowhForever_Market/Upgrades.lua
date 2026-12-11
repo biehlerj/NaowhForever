@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local GetItemInfo, IsItemDataCachedByID = C_Item.GetItemInfo, C_Item.IsItemDataCachedByID
+local GetItemTooltip = C_TooltipInfo.GetItemByID
 
 local Market = ns.Market
 local S = Market.Settings
@@ -75,6 +76,17 @@ function Upgrades.Variant(id)
     return variants[id], links[id]
 end
 
+-- The game colours a requirement you don't meet red: a profession or its rank, reputation, class or race.
+local function Unmet(id)
+    local data = GetItemTooltip(id)
+    local lines = data and data.lines or {}
+    for i = 2, #lines do
+        local c = lines[i].leftColor
+        if c and c.r > 0.9 and c.g < 0.2 and c.b < 0.2 then return true end
+    end
+    return false
+end
+
 local function BestVariant(id, names, suffixLinks, most, SW, weights, power)
     for name, price in pairs(names) do
         local link = suffixLinks[name]
@@ -119,6 +131,9 @@ function Upgrades.Find(onLoaded)
                         BestVariant(id, names, suffixLinks, most, SW, weights, power)
                     else
                         gains[id], prices[id] = SW.BestGain(id, nil, weights, power), price
+                    end
+                    if gains[id] and not SW.Planned() and Unmet(id) then
+                        gains[id], prices[id], variants[id], links[id] = nil, nil, nil, nil
                     end
                     levels[id] = required
                 end
