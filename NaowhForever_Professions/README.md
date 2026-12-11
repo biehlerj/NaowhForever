@@ -217,7 +217,10 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   profit the list shows, highest first; the ones whose profit is not known (no scan price for the
   result, or a reagent unpriced) come after, by name. Nothing is left out: Profitable in Filter does
   that. It shares Best for Skill-ups' loop and scratch tables (`AddSorted` in Entries.lua), so it adds
-  no garbage to a draw. Its choice is kept per profession as `sortProfit` beside `sortSkillUps`;
+  no garbage to a draw. Highest Profit and Highest ROI also order the recipes inside each unlearned group
+  (Learnable now, Needs more skill, Needs next rank) by the same value, read as the unlearned rows' own
+  profit is (`r.item` or the recipe's output), with the unknown ones after, by name. The groups themselves
+  stay: they say what learning a recipe takes, which a profit-only list would hide. Its choice is kept per profession as `sortProfit` beside `sortSkillUps`;
   choosing one sort clears the other, and with Crafting Profit or Profit in Recipe List off the list
   falls back to its categories.
 - A learned recipe's profit in the list counts every item one craft makes, as the Profitable filter and the
@@ -1187,6 +1190,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   favourite once in the group and gone from its category, search, the Favorites filter, collapsing, a
   sorted view, a link view, the first favourite selected) and `test-professions-memory.lua` (no garbage per
   redraw).
+- Highest Profit and Highest ROI in the unlearned groups: `test-profession-unlearned-sort.lua` (by category
+  the finder's order; each group by profit or ROI, the made item from `r.item`, the unknown ones by name;
+  the groups and their counts kept).
 - Learned Recipe Vendors: `test-professions-memory.lua` (a learned recipe's sellers, their waypoint, a
   new price, and no garbage per redraw).
 - Trainers: `test-professions-memory.lua` (the ranks first, each Alliance trainer once under the highest rank

@@ -32,8 +32,8 @@ local collapsed = {}
 local catPool, byID, learned, entryPool = {}, {}, {}, {}
 local shown, shownUnlearned, inGroup, status = {}, {}, {}, {}
 local favs, pinned = {}, {}
-local chanceOf, costOf, profitOf, roiOf = {}, {}, {}, {}
-local skillNow
+local chanceOf, costOf, profitOf, roiOf, rankOf = {}, {}, {}, {}, {}
+local skillNow, rankBy
 local recipeCount = 0
 
 local function ByOrder(a, b)
@@ -75,6 +75,18 @@ local function ByROI(a, b)
     local na, nb = a.name or "", b.name or ""
     if na ~= nb then return na < nb end
     return a.recipeID < b.recipeID
+end
+
+local function ByRank(a, b)
+    local ra, rb = rankOf[a], rankOf[b]
+    if ra and rb then
+        if ra ~= rb then return ra > rb end
+    elseif ra or rb then
+        return ra ~= false
+    end
+    local na, nb = C_Spell.GetSpellName(a.spell) or "", C_Spell.GetSpellName(b.spell) or ""
+    if na ~= nb then return na < nb end
+    return a.spell < b.spell
 end
 
 local function Category(catID, used)
@@ -247,17 +259,29 @@ local function KeepSkillUp(info)
     return true
 end
 
+local function ProfitValue(id, output, made)
+    return Prices.RecipeProfit(id, output, made) or false
+end
+
+local function ROIValue(id, output, made)
+    local roi = Prices.RecipeROI(id, output, made)
+    if not roi and (Prices.RecipeProfit(id, output, made) or 0) > 0 then roi = FREE_ROI end
+    return roi or false
+end
+
 local function KeepProfit(info)
-    profitOf[info] = Prices.RecipeProfit(info.recipeID, R.OutputItem(info.recipeID)) or false
+    profitOf[info] = ProfitValue(info.recipeID, R.OutputItem(info.recipeID))
     return true
 end
 
 local function KeepROI(info)
-    local output, made = R.OutputItem(info.recipeID)
-    local roi = Prices.RecipeROI(info.recipeID, output, made)
-    if not roi and (Prices.RecipeProfit(info.recipeID, output, made) or 0) > 0 then roi = FREE_ROI end
-    roiOf[info] = roi or false
+    roiOf[info] = ROIValue(info.recipeID, R.OutputItem(info.recipeID))
     return true
+end
+
+local function RankUnlearned(r)
+    local read, made = R.OutputItem(r.spell)
+    rankOf[r] = rankBy(r.spell, r.item or read, made)
 end
 
 local function AddSorted(head, Keep, By)
@@ -313,6 +337,7 @@ local function AddGroup(group, open)
     for _, r in ipairs(shownUnlearned) do
         if status[r] == group.status then inGroup[#inGroup + 1] = r end
     end
+    if rankBy then table.sort(inGroup, ByRank) end
     group.count = #inGroup
     if open and #inGroup > 0 then Add("cat", group) end
     local groupOpen = open and not IsCollapsed(group)
@@ -330,6 +355,7 @@ local function AddUnlearned()
         if MatchesUnlearned(r) and Filters.Passes(nil, r) then
             shownUnlearned[#shownUnlearned + 1] = r
             status[r] = ns.RecipeFinder.Status(r)
+            if rankBy then RankUnlearned(r) end
         end
     end
     if #shownUnlearned == 0 then return false end
@@ -346,10 +372,14 @@ local function Build()
     wipe(entries)
     wipe(favs)
     wipe(pinned)
+    wipe(rankOf)
+    rankBy = nil
     local first, found
     if SortROI() then
+        rankBy = ROIValue
         first, found = AddByROI()
     elseif SortProfit() then
+        rankBy = ProfitValue
         first, found = AddByProfit()
     elseif SortSkillUps() then
         first, found = AddBest()
