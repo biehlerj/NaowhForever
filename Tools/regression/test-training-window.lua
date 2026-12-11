@@ -29,6 +29,7 @@ local METHODS = {
     SetText = function(f, text) f.text = text end,
     GetText = function(f) return rawget(f, "text") or "" end,
     GetStringWidth = function() return 40 end,
+    GetUnboundedStringWidth = function() return 40 end,
     GetStringHeight = function() return 12 end,
     GetLeft = function() return 100 end,
     GetTop = function() return 900 end,

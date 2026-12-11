@@ -37,6 +37,9 @@ local METHODS = {
         return rawget(f, "shown") ~= false and (parent == nil or parent:IsVisible())
     end,
     CreateTexture = function(f) return Frame(f) end,
+    GetWidth = function() return 0 end,
+    GetStringWidth = function() return 0 end,
+    GetUnboundedStringWidth = function() return 0 end,
 }
 local META = { __index = function(_, key)
     if METHODS[key] then return METHODS[key] end

@@ -291,6 +291,8 @@ function Rows.NewRow(parent)
     r.icon.edge:SetPoint("LEFT", ROW_ICON_X, 0)
     r.name = Text(r, FONT_ROW, nil)
     r.name:SetPoint("LEFT", r.icon, "RIGHT", ROW_TEXT_GAP, 0)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
     r.rank = Text(r, FONT, nil, T.muted)
     r.rank:SetPoint("LEFT", r.name, "RIGHT", ROW_TEXT_GAP, 0)
     r.price = Text(r, FONT_ROW, nil)
@@ -317,6 +319,15 @@ function Rows.FillRow(r, entry, state, why)
     r.why:SetShown(state ~= "ignored" or fromBuild)
     r.restore:SetShown(state == "ignored" and not fromBuild)
     r.restore._onClick = function() Training.SetIgnored(entry[SPELL], false, false) end
+    local right = ROW_PRICE_EDGE + r.price:GetStringWidth()
+    if r.restore:IsShown() then
+        right = right + RESTORE_GAP + RESTORE_W
+    elseif r.why:IsShown() and r.why:GetText() ~= "" then
+        right = right + WHY_GAP + r.why:GetStringWidth()
+    end
+    local left = ROW_ICON_X + ICON_EDGE + Style.ROW_ICON + ROW_TEXT_GAP
+    local room = r:GetWidth() - left - right - 2 * ROW_TEXT_GAP - r.rank:GetStringWidth()
+    r.name:SetWidth(math.max(1, math.min(r.name:GetUnboundedStringWidth(), room)))
 end
 
 function Rows.Row(entry, state, y, why)
