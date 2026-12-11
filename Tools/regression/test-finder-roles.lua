@@ -177,6 +177,7 @@ function S.Set(k, v)
 end
 local card
 local tips = {}
+local prompts, whispers, printed = {}, {}, {}
 local tabBar
 local zoneRows = 0
 local ns = { GamepadStandDown = function() return false end,
@@ -202,6 +203,10 @@ local ns = { GamepadStandDown = function() return false end,
         generator(owner, root)
         menus[#menus + 1] = menu
     end,
+    PromptText = function(title, text, maxLetters, onAccept, acceptText)
+        prompts[#prompts + 1] = { title = title, text = text, max = maxLetters, accept = onAccept, button = acceptText }
+    end,
+    Print = function(text) printed[#printed + 1] = text end,
     Shared = {
         Parts = {
             Press = NOTHING,
@@ -228,7 +233,8 @@ local env = setmetatable({
     issecretvalue = function() return false end,
     issecrettable = function() return false end,
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
-    C_ChatInfo = { InChatMessagingLockdown = function() return lockdown end },
+    C_ChatInfo = { InChatMessagingLockdown = function() return lockdown end,
+        SendChatMessage = function(text, kind, _, to) whispers[#whispers + 1] = { text = text, kind = kind, to = to } end },
     C_LFGList = {
         GetSearchResultInfo = function(id)
             local l = listings[id]
@@ -488,10 +494,27 @@ Case("listings outside the activity filter are dimmed, not left out", function()
     Game()
 end)
 
-Case("right-click opens our menu: Group Invite for a player, never chat; your own listing takes no clicks", function()
+Case("right-click opens our menu: Whisper, Group Invite for a player, never chat; your own listing takes no clicks", function()
     local group = RowOf(6)
+    local extra
+    local itemsHook = ns.FinderRolesMenuItems
+    ns.FinderRolesMenuItems = function(root, id) extra = id root:CreateButton("Apply", NOTHING) end
     group.scripts.OnClick(group, "RightButton")
-    assert(#menus == 0, "a group has nothing to invite, so no menu")
+    ns.FinderRolesMenuItems = itemsHook
+    local menu = menus[#menus]
+    assert(menu.title == "Leader6" and #menu.buttons == 2 and menu.buttons[1].text == "Whisper"
+        and menu.buttons[2].text == "Apply" and extra == 6, "a group offers Whisper and the Group Finder's items, no invite")
+    menu.buttons[1].fn()
+    local prompt = prompts[#prompts]
+    assert(prompt.title == "Whisper Leader6" and prompt.max == 255 and prompt.button == "Send")
+    prompt.accept("hi, room for a healer?")
+    local sent = whispers[#whispers]
+    assert(sent.text == "hi, room for a healer?" and sent.kind == "WHISPER" and sent.to == "Leader6",
+        "the whisper is sent straight to the leader, not through the chat box")
+    lockdown = true
+    prompt.accept("later")
+    lockdown = false
+    assert(#whispers == 1 and #printed == 1, "chat lockdown: nothing sent, the player is told")
     tabBar.onPick("players")
     local player = RowOf(2)
     local told
@@ -499,17 +522,18 @@ Case("right-click opens our menu: Group Invite for a player, never chat; your ow
     ns.FinderRolesMenu = function(id) told = id end
     player.scripts.OnClick(player, "RightButton")
     ns.FinderRolesMenu = menuHook
-    local menu = menus[#menus]
+    menu = menus[#menus]
     assert(menu.owner == player and menu.title == "Leader2" and told == 2, "the Group Finder is told which listing the menu is for")
-    assert(#menu.buttons == 1 and menu.buttons[1].text == "Invite" and menu.buttons[1].enabled, "a player can be invited")
-    menu.buttons[1].fn()
+    assert(#menu.buttons == 2 and menu.buttons[1].text == "Whisper" and menu.buttons[2].text == "Invite"
+        and menu.buttons[2].enabled, "a player can be whispered and invited")
+    menu.buttons[2].fn()
     assert(invited[#invited] == "Leader2")
     inGroup = true
     player.scripts.OnClick(player, "RightButton")
-    assert(not menus[#menus].buttons[1].enabled, "only a leader or assistant invites")
+    assert(not menus[#menus].buttons[2].enabled, "only a leader or assistant invites")
     leading = true
     player.scripts.OnClick(player, "RightButton")
-    assert(menus[#menus].buttons[1].enabled)
+    assert(menus[#menus].buttons[2].enabled)
     inGroup, leading = false, false
     tabBar.onPick("groups")
     local opened = #menus

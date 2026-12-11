@@ -198,18 +198,22 @@ local function Status(entry, card)
 end
 
 local function PlaceLine(decor)
+    local beside = not decor.squares[SLOTS]:IsShown()
     local last
     for _, part in ipairs(decor.line) do
         if part:IsShown() then
             part:ClearAllPoints()
             if last then
                 part:SetPoint("RIGHT", last, "LEFT", -St.PILL_GAP, 0)
+            elseif beside then
+                part:SetPoint("RIGHT", decor.squares[SLOTS], "RIGHT")
             else
                 part:SetPoint("TOPRIGHT", decor.squares[SLOTS], "BOTTOMRIGHT", 0, -St.ROW_LINE_GAP)
             end
             last = part
         end
     end
+    decor.lead = beside and last or nil
 end
 
 local function SetPill(pill, text, color)
@@ -279,6 +283,7 @@ local function Decorate(row)
     end
     if entry.mine then
         for _, part in ipairs(decor.line) do part:Hide() end
+        decor.lead = nil
         row:SetAlpha(1)
         return
     end
@@ -307,6 +312,7 @@ function ns.FinderRolesStyleStop(row)
     for i = 1, SLOTS do
         if decor.squares[i]:IsShown() then return decor.squares[i] end
     end
+    return decor.lead
 end
 
 function Rows.Hook()
@@ -315,6 +321,19 @@ function Rows.Hook()
     hooksecurefunc("LFGBrowseSearchEntry_Update", Decorate)
     if ns.FinderRolesRowDrawn then hooksecurefunc(ns, "FinderRolesRowDrawn", Decorate) end
 end
+
+local updated
+
+local function DecorateUpdated(row)
+    if row.resultID == updated then Decorate(row) end
+end
+
+GF.Listen("listing", function(entry)
+    if not hooked then return end
+    updated = entry.id
+    LFGBrowseFrame.ScrollBox:ForEachFrame(DecorateUpdated)
+    if ns.FinderRolesEachRow then ns.FinderRolesEachRow(DecorateUpdated) end
+end)
 
 for _, what in ipairs({ "card", "filter", "received", "declined", "invitedAs", "applied", "group", "asked", "players" }) do
     GF.Listen(what, function()

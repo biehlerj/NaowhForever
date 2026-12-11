@@ -233,6 +233,22 @@ local function BuildApply()
             if entry and entry.leader == name and GF.Filter.Solo(entry) then GF.Whispers.Invited(name) end
         end)
     end
+    if ns.FinderRolesMenuItems then
+        hooksecurefunc(ns, "FinderRolesMenuItems", function(root, id)
+            local entry = GF.On() and Listings.ById(id) or nil
+            if UI.Picked.CanApply(entry) then
+                root:CreateButton(ns.L(TEXT_APPLY), function()
+                    local now = Listings.ById(id)
+                    if UI.Picked.CanApply(now) then UI.Picked.Apply(now) end
+                end)
+            elseif UI.Picked.CanAsk(entry) then
+                root:CreateButton(ns.L(TEXT_ASK), function()
+                    local now = Listings.ById(id)
+                    if UI.Picked.CanAsk(now) then GF.Whispers.Ask(now) end
+                end)
+            end
+        end)
+    end
 end
 
 local function BuildRefresh()

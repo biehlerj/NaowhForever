@@ -929,6 +929,9 @@ do
     check("and nothing is read until the next search", Listings.Read() == 0 and state.infoCalls == calls)
     frame:onEvent("LFG_LIST_SEARCH_RESULTS_RECEIVED")
     check("the next search reads again", Listings.Read() == 50 and Listings.state == "ready")
+    for id = 51, 120 do RESULTS[id], INFOS[id], COUNTS[id], PLAYERS[id] = id, INFOS[1], COUNTS[1], PLAYERS[1] end
+    check("every listing of a big search is read", Listings.Read(true) == 120 and Listings.ById(120) ~= nil)
+    for id = 51, 120 do RESULTS[id], INFOS[id], COUNTS[id], PLAYERS[id] = nil, nil, nil, nil end
     state.S.Set("enabled", false)
     check("off: listings forgotten", Listings.n == 0 and Listings.state == "none" and next(state.events) == nil)
 end

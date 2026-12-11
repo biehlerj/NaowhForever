@@ -19,13 +19,16 @@ it is on and the game's finder has loaded.
 - A player listed alone gets their roles as squares in their class color, and their class icon in our
   frame. Your own listing gets its squares too, left of the game's delist button.
 - Under the squares: the leader's Gear Score, and your application (Applied, Received, Invited,
-  Declined), or the group's minimum score in red when yours is under it.
+  Declined), or the group's minimum score in red when yours is under it. A row with no squares (a raid,
+  or the game's own counts) has this line in the squares' place, clear of the game's counts.
 - One more pill names who you know there: Avoid (red) or Liked (green) when a member is one you marked,
   else Friend or Guild for the leader. Its tooltip has the player and your note.
 - A group's open spots count for its size: 1 tank, 1 healer and 3 damage for a party, 2/2/6 for 10
   players, 2/4/14 for 20 and 4/8/28 for 40, less who is there, unless the leader sent what they need.
 - The same button says Ask to Join when the picked group's leader does not run Naowh Forever: it
   whispers them your Ask to Join message.
+- With Group Finder Roles' list showing, right-click on a group offers the same Apply or Ask to Join,
+  under that list's Whisper.
 - With Whisper on Invite on, the game's Group Invite button also whispers the player your Invite
   message, naming the dungeons you listed.
 - Apply, in the game's own button style, between the game's Send Message and Group Invite, applies to the picked group with the roles
@@ -202,11 +205,14 @@ kills.
   selection change. While Group Finder Roles shows its own list over the game's, the picked group is
   that list's (`ns.FinderRolesSelected`, post-hook on `ns.FinderRolesChanged`) and its rows are
   decorated through `ns.FinderRolesRowDrawn` and `ns.FinderRolesEachRow`; `ns.FinderRolesStyleStop` gives
-  that list the leftmost member square so the row's playstyle ends before it. The invite whisper there
+  that list the leftmost member square, or the leftmost pill on a row with no squares, so the row's playstyle ends before it. The invite whisper there
   follows the row menu's or our Group Invite button's invite: a post-hook on `C_PartyInfo.InviteUnit`
-  sends it when the name is the leader of the solo listing `ns.FinderRolesMenu` last named.
-- There is no Whisper button of ours: the game's Send Message is beside Apply, and opening chat from
-  addon code would taint the chat box.
+  sends it when the name is the leader of the solo listing `ns.FinderRolesMenu` last named. A post-hook on
+  `ns.FinderRolesMenuItems(root, id)` adds Apply or Ask to Join to that list's row menu, on the same terms
+  as the button, and checks the listing again when clicked.
+- This module adds no Whisper button: the game's Send Message is beside Apply, and opening chat from
+  addon code would taint the chat box. Group Finder Roles' row menu has a Whisper of its own, sent
+  without the chat box.
 - The game's finder is load-on-demand, so everything waits for it with `EventUtil.ContinueOnAddOnLoaded`.
 - The Dungeon Journal's Find Group stays hidden: opening the game's finder from addon code taints its
   panel layout (CONTRIBUTING), and the module no longer has a window of its own (`ns.OpenGroupFinder`).

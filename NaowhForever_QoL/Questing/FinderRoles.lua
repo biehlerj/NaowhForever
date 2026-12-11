@@ -21,6 +21,11 @@ local TEXT_ALL_HIDDEN = ns.L("Your Group Finder Roles picks hide every listing."
 local TEXT_CLASSES = ns.L("Classes")
 local TEXT_CLASSES_TIP = ns.L("Show or hide players of a class.")
 local TEXT_CLASS_TIP = ns.L("Click to show only %s, again to hide them, again to clear.")
+local TEXT_WHISPER = ns.L("Whisper")
+local TEXT_WHISPER_TO = ns.L("Whisper %s")
+local TEXT_SEND = ns.L("Send")
+local TEXT_WHISPER_LOCKED = ns.L("Group Finder Roles: whispers cannot be sent right now.")
+local WHISPER_MAX = 255
 local CLASS_ICON_SIZE = 18
 local CLASS_PAD = 6
 local CLASS_DROP = 4
@@ -526,15 +531,31 @@ local function CanInvite()
     return not IsInGroup() or UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
 end
 
+local function SendWhisper(name, text)
+    if C_ChatInfo.InChatMessagingLockdown() then
+        ns.Print(TEXT_WHISPER_LOCKED)
+        return
+    end
+    C_ChatInfo.SendChatMessage(text, "WHISPER", nil, name)
+end
+
+local function Whisper(name)
+    ns.PromptText(TEXT_WHISPER_TO:format(name), "", WHISPER_MAX, function(text) SendWhisper(name, text) end, TEXT_SEND)
+end
+
 local function RowMenu(entry)
     local id = entry.resultID
     local name, solo = Leader(id)
-    if not (name and solo) then return end
+    if not name then return end
     PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
     ns.FinderRolesMenu(id)
     ns.ContextMenu(entry, function(_, root)
         root:CreateTitle(name)
-        root:CreateButton(GROUP_INVITE, function() C_PartyInfo.InviteUnit(name) end):SetEnabled(CanInvite())
+        root:CreateButton(TEXT_WHISPER, function() Whisper(name) end)
+        if solo then
+            root:CreateButton(GROUP_INVITE, function() C_PartyInfo.InviteUnit(name) end):SetEnabled(CanInvite())
+        end
+        ns.FinderRolesMenuItems(root, id)
     end)
 end
 
@@ -894,6 +915,8 @@ function ns.FinderRolesChanged() end
 function ns.FinderRolesRowDrawn() end
 
 function ns.FinderRolesMenu() end
+
+function ns.FinderRolesMenuItems() end
 
 local function Apply()
     if not On() then
