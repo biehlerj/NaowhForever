@@ -40,11 +40,13 @@ local EDIT_WIDTH, EDIT_GAP = 44, 2
 local EDIT_HEIGHT, EDIT_PANEL_GAP = 420, 8
 local TEXT_EDIT = "Edit"
 local RAID_FRAMES, RAID_GROUPS, GROUP_SIZE = 40, 8, 5
+local POWER_TEXT = "%d / %d"
 
 local KINDS = { "Text", "Bar", "Icon", "Circle" }
-local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle" }
+local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power" }
+local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle", Power = "power" }
 local MOVER_LABEL = { Text = "Text Reminders", Bar = "Bar Reminders", Icon = "Icon Reminders",
-    Circle = "Circle Reminders" }
+    Circle = "Circle Reminders", Power = "Encounter Power Bar" }
 local PREVIEW = {
     { text = "Personals", display = "Text" },
     { text = "Stack on {cross}", display = "Text", offset = 1.5 },
@@ -209,6 +211,17 @@ function build.Bar(parent)
         self.name:SetText(item.text)
         self.time:SetText(Remaining(left, item.hideTimer))
     end
+    function f:Power(name, low, high, value)
+        local c, ink = S.Get("barColor"), S.Get("barTextColor")
+        self.back:SetColorTexture(T.bg.r, T.bg.g, T.bg.b, BAR_BACK_ALPHA)
+        self.fill:SetStatusBarColor(c.r, c.g, c.b, c.a or 1)
+        self.fill:SetMinMaxValues(low, high)
+        self.fill:SetValue(value)
+        self.name:SetTextColor(ink.r, ink.g, ink.b)
+        self.time:SetTextColor(ink.r, ink.g, ink.b)
+        self.name:SetText(name)
+        self.time:SetFormattedText(POWER_TEXT, value, high)
+    end
     return f
 end
 
@@ -359,7 +372,7 @@ end
 
 local function AnchorSize(kind)
     if kind == "Text" then return TEXT_WIDTH, S.Get("textFontSize") end
-    if kind == "Bar" then return S.Get("barWidth"), S.Get("barHeight") end
+    if kind == "Bar" or kind == "Power" then return S.Get("barWidth"), S.Get("barHeight") end
     local size = S.Get(PREFIX[kind] .. "Size")
     return size, size
 end
@@ -413,7 +426,7 @@ local function Build()
     if root then return end
     root = CreateFrame("Frame", nil, UIParent)
     root:SetFrameStrata("HIGH")
-    for _, kind in ipairs(KINDS) do
+    for _, kind in ipairs(MOVERS) do
         local anchor = CreateFrame("Frame", nil, root)
         anchor:SetMovable(true)
         anchor:SetClampedToScreen(true)
@@ -525,6 +538,13 @@ function Display.Show(reminder, duration, quiet)
     root:SetScript("OnUpdate", OnUpdate)
 end
 
+function Display.PowerBar()
+    Build()
+    local f = build.Bar(anchors.Power)
+    f:SetPoint("CENTER")
+    return f
+end
+
 function Display.Clear()
     if not root then return end
     for _, kind in ipairs(KINDS) do
@@ -534,7 +554,7 @@ end
 
 local function Restyle()
     if not root then return end
-    for _, kind in ipairs(KINDS) do
+    for _, kind in ipairs(MOVERS) do
         PlaceAnchor(kind)
         for i = 1, #active[kind] do active[kind][i].frame:Style() end
         Place(kind)
@@ -579,7 +599,9 @@ local function Preview()
 end
 
 local function ShowHandles()
-    for _, kind in ipairs(KINDS) do anchors[kind].handle:SetShown(unlocked and Display.KindShown(kind)) end
+    for _, kind in ipairs(MOVERS) do
+        anchors[kind].handle:SetShown(unlocked and Display.KindShown(kind) and (kind ~= "Power" or S.Get("powerBar")))
+    end
 end
 
 local function EditView(scroll)
@@ -650,7 +672,10 @@ local function OnSet(key)
     if key == "enabled" and not RT.On() then
         Display.Lock()
         Display.Clear()
-    elseif key:find("^text") or key:find("^bar") or key:find("^icon") or key:find("^circle") then
+    elseif key == "powerBar" then
+        if unlocked then ShowHandles() end
+    elseif key:find("^text") or key:find("^bar") or key:find("^icon") or key:find("^circle")
+        or key:find("^power") then
         Restyle()
     end
 end

@@ -5,9 +5,11 @@
     <Script file="Data\Presets.lua"/>
     <Script file="Alerts.lua"/>
     <Script file="View\Display.lua"/>
+    <Script file="View\PowerBar.lua"/>
     <Script file="Engine.lua"/>
     <Script file="Probe.lua"/>
     <Script file="AuraSounds.lua"/>
+    <Script file="RoleCheck.lua"/>
     <Script file="Markers.lua"/>
     <Script file="RaidList.lua"/>
     <Script file="Cooldowns\Cooldowns.lua"/>

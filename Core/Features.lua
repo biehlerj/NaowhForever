@@ -413,6 +413,8 @@ ns.FEATURES = {
         enabled = true,
         markerBar = false,
         raidList = false,
+        powerBar = true,
+        roleCheck = true,
     },
     raidCooldowns = {
         enabled = false,

@@ -26,12 +26,16 @@ NaowhForever_RaidTools/
   View/
     Display.lua                the reminders on screen, their speech and sounds, raid frame glows, and
                                Size and Move with its Edit panels (RT.Display)
+    PowerBar.lua               the Encounter Power Bar: a boss fight's extra power bar for you, in raids
+                               (RT.PowerBar)
   Engine.lua                   schedules a boss's reminders from the encounter start and from its casts and
                                emotes; Test pull (RT.Engine)
   Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
                                (RT.Probe)
   AuraSounds.lua               reminders that sound when their debuff is on you, through the game's aura sounds
                                (RT.AuraSounds)
+  RoleCheck.lua                says your raid role once as you enter a raid, and warns when it is none
+                               (RT.RoleCheck)
   Markers.lua                  the marker bar (RT.Markers)
   RaidList.lua                 the Raid List: each character's consumables, counted in bags and bank, and
                                when its window opens on its own (RT.RaidList)
@@ -114,6 +118,17 @@ NaowhForever_RaidTools/
   apart from the interface's elements; the Marker Bar is an element and stays in the HUD Editor. Size
   and Move puts the options window away and brings it back on Save and Exit, and a boss pull ends it
   without bringing the window back. The kinds hidden on its bar are saved in `raidTools.moveHidden`.
+- The Encounter Power Bar is the game's alternate power (`Enum.PowerType.Alternate`) shown while
+  `GetUnitPowerBarInfo("player")` returns a bar in a raid instance, from `UNIT_POWER_BAR_SHOW` to
+  `UNIT_POWER_BAR_HIDE`; it listens to the player's power only while that bar is up. `UnitPower` and
+  `UnitPowerMax` can return secrets when unit power is restricted, so they are never compared or added:
+  they go straight to the StatusBar's `SetMinMaxValues` and `SetValue` and the text's
+  `SetFormattedText`, which all accept secrets. It takes the Bar Reminders' look and has its own spot in
+  Size and Move (`powerPos`). It and the Raid Role Check have their own switches (`powerBar`,
+  `roleCheck`), on by default, since each does nothing outside a raid.
+- The Raid Role Check runs on `PLAYER_ENTERING_WORLD`: arriving in a raid instance from outside one is a
+  zone-in, and a reload inside one is not. It skips players not in a group, and a role of `NONE`
+  also shows as a text reminder for 8 seconds with the raid warning sound.
 - The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
   first list is a preset for its class and role. Opened at a day and time, it opens once per day,
   checked every 30 seconds only while that option is picked.

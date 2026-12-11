@@ -20,6 +20,11 @@
 - Raid Tools: a reminder can fire on a Boss Long Cast, any boss cast still going after the seconds you
   set, and an emote reminder with no text fires on any boss emote or yell, even when the game hides
   the words (/nf raid, Raids, a reminder, Trigger).
+- Raid Tools: the Encounter Power Bar shows a boss fight's extra power bar as a bar you can move, with
+  its value and max, in raids only; place it in Size and Move (/nf raid, Reminder Options, Encounter
+  Power Bar).
+- Raid Tools: the Raid Role Check says your raid role as you enter a raid, and warns you on screen when
+  you have none, so you can set it before the pull (/nf raid, Reminder Options, Raid Role Check).
 
 ### Changed
 - Dungeon Journal: raids have their own Raids tab, to the right of Dungeons, so the Dungeons tab lists

@@ -25,6 +25,8 @@ local S = ns.UI.ModuleSettings("raidTools", {
     markerBarButtons = true, markerBarPull = 10, markerBarBackground = "card",
     markerBarPos = { point = "CENTER", relPoint = "CENTER", x = -160, y = 340 },
     raidList = F.raidList, raidListOpen = "raid",
+    powerBar = F.powerBar, powerPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 260 },
+    roleCheck = F.roleCheck,
     probe = false,
 })
 

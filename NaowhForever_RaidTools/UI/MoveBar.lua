@@ -7,7 +7,7 @@ local W = RT.UI
 local Display = RT.Display
 
 local KINDS = { { kind = "Text", label = "Text" }, { kind = "Bar", label = "Bars" }, { kind = "Icon", label = "Icons" },
-    { kind = "Circle", label = "Circles" } }
+    { kind = "Circle", label = "Circles" }, { kind = "Power", label = "Power Bar" } }
 local TOP, PAD = 24, 12
 local BAR_STRATA = "DIALOG"
 local TEXT_TITLE, TEXT_SHOW, TEXT_EXIT = "Size and Move", "Show", "Save and Exit"
