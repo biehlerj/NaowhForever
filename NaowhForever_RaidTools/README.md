@@ -19,7 +19,7 @@ NaowhForever_RaidTools/
                                the helpers its files share
   Data/
     Raids.lua                  Forever's raids, bosses and abilities, written by Tools/build/raid_tools.py
-    Presets.lua                Naowh's reminders shipped to everyone, as Export all lines (RT.Presets)
+    Presets.lua                Naowh's reminders shipped to everyone, as Export all lines (RT.Presets); none yet
   Media/
     Bosses/                    the boss cards' portraits, one per raid data portrait name
   Alerts.lua                   the reminders: their saved form, the alert: line Export and Import use, and
@@ -104,6 +104,11 @@ NaowhForever_RaidTools/
   moves off it, and a new long cast drops what is still waiting from the last one. A blank emote text matches
   any boss emote or yell, so an emote reminder still fires when the words are hidden; which one is
   picked by its count.
+- The Hyjal Summit and Barrow Deeps presets are held back while Robin tunes them: they live in
+  `Tools/raid-presets/Presets.lua`, which the packager leaves out, and `Data/Presets.lua` ships empty, so
+  players' unedited copies from 1.9.6 leave on update. His test build is the release zip with
+  `NaowhForever_RaidTools` from main and that file in place of `Data/Presets.lua`; to ship them, copy it
+  over `Data/Presets.lua`.
 - Presets ship as Export all lines in `Data/Presets.lua`. Export gives each reminder a key (`pre:`, its
   maker's character and its ID) that it keeps, and `raidTools.presets` keeps the line last seeded per key.
   So a preset is added once, deleting it keeps it gone (Settings, Naowh's Presets, Restore puts it back),

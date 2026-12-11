@@ -588,9 +588,9 @@ do
     Check(Alerts.Duplicate(Mine(Alerts, key)).preset == nil, "and so is a copy")
 end
 
--- The shipped presets
+-- The presets in test builds (Tools/raid-presets), checked as they would ship
 do
-    local RT = Fixture(false, { "NaowhForever_RaidTools/Data/Presets.lua" })
+    local RT = Fixture(false, { "Tools/raid-presets/Presets.lua" })
     local Alerts = RT.Alerts
     local bosses = {}
     for _, raid in ipairs(RT.Raids) do
