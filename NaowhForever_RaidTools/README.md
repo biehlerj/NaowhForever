@@ -5,6 +5,7 @@ with a sound; a marker bar with Ready Check and Pull Timer; and the Raid List, a
 raid consumables; and the raid cooldowns: the group's cooldowns, Power Infusion and Innervate requests,
 AOE taunt alerts and the kick rotation. Its pages sit in their own RAIDING band: Reminders (a page per
 raid, All Reminders and the reminder looks), Raid Tools (the Marker Bar, the Raid List and Boss Debuffs) and Raid
+raid, All Reminders, the reminder looks and Boss Bars), Raid Tools (the Marker Bar and the Raid List) and Raid
 Cooldowns. Its switches and their defaults come from `ns.FEATURES.raidTools` and, for the raid
 cooldowns, `raidCooldowns`, `raidPowerInfusion`, `raidInnervate`, `raidTaunts` and `raidInterrupts`.
 
@@ -30,6 +31,8 @@ NaowhForever_RaidTools/
                                (RT.PowerBar)
     BossDebuffs.lua            Boss Debuffs on Me and Tank Debuffs: the boss debuffs on you, and for a tank on
                                each tank, drawn by the game's aura containers in raids (RT.BossDebuffs)
+    BossBars.lua               the game's boss timeline as bars in raids, moving to the emphasized bars in their
+                               last seconds, with the game's own timeline hidden while they show (RT.BossBars)
   Engine.lua                   schedules a boss's reminders from the encounter start and from its casts and
                                emotes; Test pull (RT.Engine)
   Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
@@ -143,6 +146,16 @@ NaowhForever_RaidTools/
 - The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
   first list is a preset for its class and role. Opened at a day and time, it opens once per day,
   checked every 30 seconds only while that option is picked.
+- Boss Bars draw the game's encounter timeline (`C_EncounterTimeline`), in raid instances only, and
+  listen to nothing while off. An encounter event's name and icon are secret, so they go straight to
+  `SetText` and `SetTexture`; its time left and state are readable and decide which display its bar is on.
+  The fill runs from the event's own duration object (`GetEventTimer`), which pauses with the event.
+  Forever puts the events on the Indeterminate track, which the sorted list counts as hidden, so the bars
+  come from `GetEventList`.
+- The game's timeline is hidden by setting `overrideViewType` to None on `EncounterTimeline`, the
+  attribute Blizzard reads so an addon can replace its view, and cleared when the bars stop. Blizzard's
+  timeline addon loads only for the standard game type, so a Forever client without it has nothing to hide.
+- Try the Bars plays the game's Edit Mode sample events once, in or out of a raid.
 - The marker bar's buttons are secure: it is built, laid out and shown or hidden only out of combat,
   and a change in combat waits for `PLAYER_REGEN_ENABLED`. `IsRaidMarkerActive` can return a secret,
   so the placed-marker line uses `SetAlphaFromBoolean`.

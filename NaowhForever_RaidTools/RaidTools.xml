@@ -7,6 +7,7 @@
     <Script file="View\Display.lua"/>
     <Script file="View\PowerBar.lua"/>
     <Script file="View\BossDebuffs.lua"/>
+    <Script file="View\BossBars.lua"/>
     <Script file="Engine.lua"/>
     <Script file="Probe.lua"/>
     <Script file="AuraSounds.lua"/>

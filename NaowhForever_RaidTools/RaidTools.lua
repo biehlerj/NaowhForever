@@ -32,6 +32,15 @@ local S = ns.UI.ModuleSettings("raidTools", {
     tankDebuffs = F.tankDebuffs, tankDebuffSize = 36, tankDebuffSpacing = 4, tankDebuffMax = 4,
     tankDebuffPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = -230 },
     probe = false,
+    bossBars = F.bossBars, bossBarsHideGame = true, bossEmphAt = 10,
+    bossBarWidth = 280, bossBarHeight = 24, bossBarSpacing = 4, bossBarGrow = "up", bossBarFont = "",
+    bossBarFontSize = 13, bossBarOutline = "OUTLINE", bossBarTexture = "", bossBarColor = { r = 0, g = 0.569, b = 0.929 },
+    bossBarTextColor = INK, bossBarTextX = 0, bossBarTextY = 0,
+    bossBarPos = { point = "CENTER", relPoint = "CENTER", x = 380, y = -120 },
+    bossEmphWidth = 340, bossEmphHeight = 32, bossEmphSpacing = 6, bossEmphGrow = "down", bossEmphFont = "",
+    bossEmphFontSize = 16, bossEmphOutline = "OUTLINE", bossEmphTexture = "", bossEmphColor = { r = 0.902, g = 0.224, b = 0.224 },
+    bossEmphTextColor = INK, bossEmphTextX = 0, bossEmphTextY = 0,
+    bossEmphPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = -80 },
 })
 
 local STANDALONE = "ForeverRaidTools"
@@ -55,6 +64,7 @@ local RT = {
     MARKERS_PAGE = "Raid Tools/Marker Bar",
     LIST_PAGE = "Raid Tools/Raid List",
     DEBUFFS_PAGE = "Raid Tools/Boss Debuffs",
+    BOSS_PAGE = "Raid Tools/Boss Bars",
     STANDALONE_ON = STANDALONE_ON,
     INK = INK,
 }

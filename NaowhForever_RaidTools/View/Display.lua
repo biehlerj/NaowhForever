@@ -43,10 +43,12 @@ local RAID_FRAMES, RAID_GROUPS, GROUP_SIZE = 40, 8, 5
 local POWER_TEXT = "%d / %d"
 
 local KINDS = { "Text", "Bar", "Icon", "Circle" }
-local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power" }
-local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle", Power = "power" }
+local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power", "BossBar", "BossEmph" }
+local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle", Power = "power", BossBar = "bossBar",
+    BossEmph = "bossEmph" }
 local MOVER_LABEL = { Text = "Text Reminders", Bar = "Bar Reminders", Icon = "Icon Reminders",
-    Circle = "Circle Reminders", Power = "Encounter Power Bar" }
+    Circle = "Circle Reminders", Power = "Encounter Power Bar", BossBar = "Boss Bars", BossEmph = "Emphasized Boss Bars" }
+local BOSS = { BossBar = true, BossEmph = true }
 local PREVIEW = {
     { text = "Personals", display = "Text" },
     { text = "Stack on {cross}", display = "Text", offset = 1.5 },
@@ -374,6 +376,7 @@ end
 local function AnchorSize(kind)
     if kind == "Text" then return TEXT_WIDTH, S.Get("textFontSize") end
     if kind == "Bar" or kind == "Power" then return S.Get("barWidth"), S.Get("barHeight") end
+    if BOSS[kind] then return S.Get(PREFIX[kind] .. "Width"), S.Get(PREFIX[kind] .. "Height") end
     local size = S.Get(PREFIX[kind] .. "Size")
     return size, size
 end
@@ -588,6 +591,17 @@ function Display.Sample(holder, reminder, duration)
     end)
 end
 
+function Display.Anchor(kind)
+    Build()
+    return anchors[kind]
+end
+
+function Display.NewBar(parent)
+    return build.Bar(parent)
+end
+
+Display.Remaining = Remaining
+
 function Display.KindShown(kind)
     return not RT.Data().moveHidden[kind]
 end
@@ -601,7 +615,8 @@ end
 
 local function ShowHandles()
     for _, kind in ipairs(MOVERS) do
-        anchors[kind].handle:SetShown(unlocked and Display.KindShown(kind) and (kind ~= "Power" or S.Get("powerBar")))
+        anchors[kind].handle:SetShown(unlocked and Display.KindShown(kind) and (kind ~= "Power" or S.Get("powerBar"))
+            and (not BOSS[kind] or S.Get("bossBars")))
     end
 end
 
@@ -624,7 +639,7 @@ function Display.Edit(kind)
     editPanel.kind = kind
     editPanel.title:SetText(MOVER_LABEL[kind])
     local holder = editPanel.view
-    local page = pages[kind] or RT.PAGE
+    local page = pages[kind] or BOSS[kind] and RT.BOSS_PAGE or RT.PAGE
     local only = { all = {}, cards = { [page .. ":" .. PREFIX[kind]] = true } }
     holder:SetHeight(Settings.Render(holder, page, function(h) holder:SetHeight(h + UI.CONTENT_PAD) end, only))
     editPanel:SetHeight(EDIT_HEIGHT)
@@ -685,8 +700,12 @@ local function OnSet(key)
         Display.Clear()
     elseif key == "powerBar" then
         if unlocked then ShowHandles() end
+    elseif key == "bossBars" then
+        if not unlocked then return end
+        ShowHandles()
+        RT.Fire("Unlocked", true)
     elseif key:find("^text") or key:find("^bar") or key:find("^icon") or key:find("^circle")
-        or key:find("^power") then
+        or key:find("^power") or key:find("^boss") then
         Restyle()
     end
 end

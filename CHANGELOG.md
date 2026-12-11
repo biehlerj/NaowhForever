@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Raid Tools: Boss Bars draw the game's boss timeline as bars in raids, and a bar moves to a bigger
+  Emphasized Boss Bars display in its last 10 seconds; off by default (/nf raid, Reminders, Boss Bars).
 - Dungeon Journal: a Runs Tab switch hides the Journal's Runs tab and keeps the Run Panel; its Open in
   Journal button still shows a run (/nf, Dungeon Journal, Journal, Run Panel, Runs Tab).
 - Raid Tools: placing the reminders shows the screen grid, and each kind of reminder has X Offset and

@@ -1,4 +1,4 @@
--- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, Naowh's presets, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, sharing with the raid, the marker bar, the Raid List, and the boss debuff icons.
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, Naowh's presets, speech, the four reminder looks, the Encounter Power Bar, the Raid Role Check, sharing with the raid, the boss bars, the marker bar, the Raid List, and the boss debuff icons.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -26,12 +26,14 @@ local GROW_ICONS = { { right = "Right", left = "Left", down = "Down", up = "Up" 
 local SHAPE = { { ring = "Ring", disc = "Disc" }, { "ring", "disc" } }
 local NEEDS_LIST = "Needs Raid List"
 local NEEDS_BOSS_DEBUFFS, NEEDS_TANK_DEBUFFS = "Needs Boss Debuffs on Me", "Needs Tank Debuffs"
+local NEEDS_BARS = "Needs Boss Bars"
+local EMPH_RANGE = { 3, 30, 1 }
 local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
 local NEEDS_POWER, NEEDS_ROLE = "Needs Encounter Power Bar", "Needs Raid Role Check"
 local ORDER = { move = 5, presets = 7, speech = 10, text = 20, bar = 30, icon = 40, circle = 50, power = 52,
-    roleCheck = 55, probe = 60 }
+    roleCheck = 55, probe = 60, bossBar = 10, bossEmph = 20 }
 
 local function On() return RT.On() end
 local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
@@ -43,8 +45,8 @@ local function RestorePresets()
         or ("%d preset reminder%s put back."):format(count, count == 1 and "" or "s"))
 end
 
-local function TextLook(prefix)
-    return Look(prefix, { text = true, size = SIZE_RANGE, needs = On, why = OFF })
+local function TextLook(prefix, needs, why)
+    return Look(prefix, { text = true, size = SIZE_RANGE, needs = needs or On, why = why or OFF })
 end
 
 local function Offset(prefix, axis, needs, why)
@@ -57,6 +59,35 @@ local function Offset(prefix, axis, needs, why)
             pos[axis] = v
             S.Set(key, pos)
         end }
+end
+
+local function BossLook(prefix)
+    local needs = Needs("bossBars")
+    local rows = {
+        Group("Size"),
+        { key = prefix .. "Width", label = "Width", slider = BAR_WIDTH_RANGE, needs = needs, why = NEEDS_BARS },
+        { key = prefix .. "Height", label = "Height", slider = BAR_HEIGHT_RANGE, needs = needs, why = NEEDS_BARS },
+        { key = prefix .. "Spacing", label = "Spacing", slider = SPACING_RANGE, needs = needs, why = NEEDS_BARS },
+        { key = prefix .. "Grow", label = "Grow", choice = GROW_LIST, needs = needs, why = NEEDS_BARS },
+        { key = prefix .. "Color", label = "Bar Color", colour = true, needs = needs, why = NEEDS_BARS },
+        { key = prefix .. "TextColor", label = "Text Color", colour = true, needs = needs, why = NEEDS_BARS },
+        TextLook(prefix, needs, NEEDS_BARS),
+        { key = prefix .. "TextX", label = "Text X Offset", slider = TEXT_OFFSET_RANGE, needs = needs, why = NEEDS_BARS },
+        { key = prefix .. "TextY", label = "Text Y Offset", slider = TEXT_OFFSET_RANGE, needs = needs, why = NEEDS_BARS },
+        Look(prefix, { bar = "Naowh Gradient", needs = needs, why = NEEDS_BARS }),
+        Group("Position"),
+        Offset(prefix, "x", needs, NEEDS_BARS),
+        Offset(prefix, "y", needs, NEEDS_BARS),
+    }
+    local flat = {}
+    for _, row in ipairs(rows) do
+        if row[1] then
+            for _, inner in ipairs(row) do flat[#flat + 1] = inner end
+        else
+            flat[#flat + 1] = row
+        end
+    end
+    return flat
 end
 
 if not RT.STANDALONE_ON then
@@ -208,6 +239,32 @@ if not RT.STANDALONE_ON then
               end },
             { label = "Clear the Log", buttonText = "Clear", needs = Needs("probe"), why = "Needs Fight Probe",
               button = function() ns.Confirm(TEXT_PROBE_CLEAR, RT.Probe.Clear) end },
+        },
+    })
+
+    local bosses = Settings.Page(RT.BOSS_PAGE, S)
+
+    bosses:Card({
+        id = "bossBar", name = "Boss Bars", order = ORDER.bossBar, switch = "bossBars",
+        help = "The game's boss timeline as bars of your own, in raids.",
+        rows = {
+            { label = "Place the Bars", buttonText = "Move", button = function() RT.Display.Unlock() end,
+              needs = Needs("bossBars"), why = NEEDS_BARS },
+            { label = "Try the Bars", buttonText = "Test", button = function() RT.BossBars.Test() end,
+              needs = Needs("bossBars"), why = NEEDS_BARS, help = "Plays the game's sample boss timeline." },
+            { key = "bossBarsHideGame", label = "Hide the Game's Timeline", toggle = true, needs = Needs("bossBars"),
+              why = NEEDS_BARS, help = "Hides the game's own boss timeline while the bars show." },
+            BossLook("bossBar"),
+        },
+    })
+
+    bosses:Card({
+        id = "bossEmph", name = "Emphasized Boss Bars", order = ORDER.bossEmph,
+        help = "A boss bar moves here, bigger, in its last seconds. Place them with Size and Move.",
+        rows = {
+            { key = "bossEmphAt", label = "Move It At", slider = EMPH_RANGE, unit = "s", needs = Needs("bossBars"),
+              why = NEEDS_BARS },
+            BossLook("bossEmph"),
         },
     })
 

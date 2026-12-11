@@ -9,7 +9,9 @@ local Display = RT.Display
 local KINDS = { { kind = "Text", label = "Text" }, { kind = "Bar", label = "Bars" }, { kind = "Icon", label = "Icons" },
     { kind = "Circle", label = "Circles" }, { kind = "Power", label = "Power Bar", switch = "powerBar" },
     { kind = "BossDebuffs", label = ns.L("Boss Debuffs"), switch = "bossDebuffs" },
-    { kind = "TankDebuffs", label = ns.L("Tank Debuffs"), switch = "tankDebuffs" } }
+    { kind = "TankDebuffs", label = ns.L("Tank Debuffs"), switch = "tankDebuffs" },
+    { kind = "BossBar", label = "Boss Bars", switch = "bossBars" },
+    { kind = "BossEmph", label = "Emphasized", switch = "bossBars" } }
 local TOP, PAD = 24, 12
 local BAR_STRATA = "DIALOG"
 local TEXT_TITLE, TEXT_SHOW, TEXT_EXIT = "Size and Move", "Show", "Save and Exit"

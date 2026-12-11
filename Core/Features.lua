@@ -417,6 +417,7 @@ ns.FEATURES = {
         roleCheck = true,
         bossDebuffs = false,
         tankDebuffs = false,
+        bossBars = false,
     },
     raidCooldowns = {
         enabled = false,

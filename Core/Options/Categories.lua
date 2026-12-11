@@ -162,6 +162,7 @@ local CATEGORIES = {
           { name = "Onyxia's Lair", tab = "Raid Tools/Onyxia's Lair" },
           { name = "All Reminders", tab = "Raid Tools/All Reminders" },
           { name = "Reminder Options", cards = { "@Raid Tools", "Raid Tools/Settings" } },
+          { name = "Boss Bars", cards = { "Raid Tools/Boss Bars" } },
       } },
     { name = "Raid Tools", band = "RAIDING", navIcon = "person",
       subtitle = "A marker bar with a ready check and pull timer, and a shopping list of raid consumables.",
