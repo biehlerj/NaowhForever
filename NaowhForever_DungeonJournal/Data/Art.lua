@@ -12,3 +12,10 @@ J.DungeonArt = {
     RuinsOfLordaeron = 7963782,
     ShapersTerrace = 7963783,
 }
+
+-- Raids the game has no loading screen for (Map's LoadingScreenID points at a missing row) show a boss portrait
+-- from Raid Tools' own art on their card instead.
+J.RaidArt = {
+    BarrowDeeps = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\Bosses\\SonyaDarkhallow",
+    HyjalSummit = "Interface\\AddOns\\NaowhForever_RaidTools\\Media\\Bosses\\NythusTheDreambound",
+}
