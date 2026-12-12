@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Raid Reminders
+
+Boss reminders are rebuilt around your boss mod: a reminder goes off when the boss mod's bar for
+an ability reaches the seconds you set, or when the boss mod warns for it. You need a boss mod
+installed and turned on for them to fire. Find them under /nf > Reminders.
+- Open a raid, pick a boss and press + on an ability to add a reminder: Text, Bar, Icon or Circle,
+  with a sound or speech, and who it loads for. + Reminder makes a custom one that can go off on the
+  pull, a boss cast, or a boss emote or yell.
+- Place and size them in the HUD Editor (/nf move). Reminders Only there shows just the reminders,
+  and Place the Reminders on Reminder Options opens it that way.
+- Share them two ways: Import and Export All on All Reminders swap reminder lines with another
+  player, and Profiles > Share has a new Raid Reminders part, so a profile carries your boss
+  reminders with it.
+- Reminders that come with a profile are added next to your own and never replace them. Importing a
+  newer copy of the same profile updates the ones you haven't touched and removes the ones its maker
+  dropped. Ones you changed or deleted stay that way: when a newer version of one you changed
+  arrives, you're asked to Use New Versions or Keep Mine.
+- Changed your mind? Right-click a shared reminder you edited for Restore Shared Version, and Import
+  shows Restore Deleted for shared reminders you deleted.
+- Naowh is making a set of boss reminders, out in the next few days. They come with Naowh's
+  profile: when you import it, or update it with the installer, they're added next to your own.
+
+### Upgrading
+
+- Your profiles, settings and own reminders carry over. You only need a backup if one of the next
+  two points matters to you.
+- Reminders you made with pull timings and phases, debuff sounds, raid frame glows, or taunt or
+  list icons become reminders on the ability's boss mod bar or message, and those settings are
+  dropped. To keep a copy as they are now, back up
+  WTF\Account\(your account)\SavedVariables\NaowhForever.lua before updating.
+- Reminders that Naowh's old preset timers added are removed, even ones you edited.
+- After updating, check where your reminders sit in the HUD Editor (/nf move).
+- Before importing anyone's profile, you can keep a copy of your own: /nf > Profiles > Share, then
+  Export, and save the string.
+
 ### Added
 - Inspect Panel: each enchanted slot shows its enchant beside it in green, as on your character
   panel; on by default (/nf, Character & Gear, Character & Inspect, Inspect Panel, Enchant Text).
