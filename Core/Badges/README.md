@@ -47,6 +47,7 @@ add: "90:Player-4613-006EB819" goes under `[90]`. A staff entry wins over a patr
 | Player-4613-006EB819   | Dieman   |
 | Player-4620-0069A23D   | Glyalith |
 | Player-6796-006CA983   | Glyalith |
+| Player-6933-04D6D982   | Glyalith |
 | Player-6945-0018C72E   | Alloy    |
 | Player-6945-0018AD0A   | Alloy    |
 | Player-6945-00674392   | Alloy    |
