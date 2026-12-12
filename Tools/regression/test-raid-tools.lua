@@ -16,9 +16,13 @@ local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 
 local none = function() end
 
+local fixtures = 0
 local function Fixture(standalone, extra, shared)
     local saved, account, frames = {}, shared or {}, {}
     local env = setmetatable({}, { __index = _G })
+    fixtures = fixtures + 1
+    local battleTag = "Tester#" .. fixtures
+    env.BNGetInfo = function() return nil, battleTag end
     env.C_AddOns = {
         DoesAddOnExist = function(name) return standalone and name == "ForeverRaidTools" end,
         GetAddOnEnableState = function() return standalone and 2 or 0 end,
@@ -469,7 +473,8 @@ end
 
 -- Reminders shared in a profile
 do
-    local robin = Fixture(false).Alerts
+    local robinRT, robinEnv = Fixture(false)
+    local robin = robinRT.Alerts
     local function Make(name, text)
         local alert = robin.New()
         alert.name, alert.boss, alert.text = name, "Onyxia", text
@@ -549,6 +554,29 @@ do
     Check(#partial == 1 and not partial[1]:find(partial.from, 1, true), "passing on one of Robin's, with his key")
     other.MergePack(partial)
     Check(#other.List() == fromRobin, "a profile passing on only some of Robin's reminders removes none of his")
+
+    local laptopRT, laptopEnv = Fixture(false)
+    laptopEnv.BNGetInfo = robinEnv.BNGetInfo
+    local laptop = laptopRT.Alerts
+    laptop.MergePack(robin.PackLines())
+    Check(#laptop.List() == robinsOwn and not laptop.Restorable(laptop.List()[1]),
+        "on another PC, your own profile brings your reminders back as yours")
+    laptop.MergePack(robin.PackLines())
+    Check(#laptop.List() == robinsOwn, "and only once")
+    local extra = laptop.New()
+    extra.name = "Laptop"
+    laptop.Add(extra)
+    local keys, same = {}, true
+    for _, line in ipairs(robin.PackLines()) do keys[line:match("pack:(.-);$")] = true end
+    local fromLaptop = laptop.PackLines()
+    for i = 1, #fromLaptop - 1 do same = same and keys[fromLaptop[i]:match("pack:(.-);$")] end
+    Check(same and not keys[fromLaptop[#fromLaptop]:match("pack:(.-);$")] and fromLaptop.from == robin.PackLines().from,
+        "exported from there, they keep their keys and a new one gets its own")
+    other.MergePack(fromLaptop)
+    Check(#other.List() == fromRobin + 1, "so a player gets the new one and no second copy of the rest")
+    table.remove(laptop.List(), 1)
+    other.MergePack(laptop.PackLines())
+    Check(#other.List() == fromRobin, "and one dropped there leaves the player's list")
 
     breathRow.text, breath.text = "My dodge", "Dodge right"
     player.MergePack(robin.PackLines())

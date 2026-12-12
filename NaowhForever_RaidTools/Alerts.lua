@@ -13,6 +13,7 @@ local TEXT_UPDATES = "%d boss reminders you changed have a newer version in the 
 local TEXT_UPDATE = "A boss reminder you changed has a newer version in the profile you imported. Your change was "
     .. "kept: use the new version instead?"
 local TEXT_USE_NEW, TEXT_KEEP_MINE = "Use New Versions", "Keep Mine"
+local HASH_PRIME, HASH_MOD, HASH = 31, 4294967296, "%08x"
 -- The log-fitted Hyjal and Barrow presets test builds seeded.
 local OLD_PRESETS = "^Naowh#"
 -- Fields of the removed per-phase times, long casts, debuff sounds, glows, taunts, list icons, presets, TTS At and
@@ -401,12 +402,25 @@ end
 
 -- Reminders shared in a profile carry a key, so importing a newer copy of the profile updates them in place. The
 -- lines name the account that made them: only that account's own reminders leave when its newer copy drops them.
-function Alerts.PackLines()
+-- The name is a hash of the BattleTag, so it stays the same on another PC and after a wipe of the saved settings.
+local function PackID()
     local db = RT.Data()
-    if not db.packID then db.packID = ("%x%x"):format(time(), math.random(0, 0xFFFFFF)) end
-    local lines = { from = db.packID }
+    local _, tag = BNGetInfo()
+    if type(tag) == "string" and tag ~= "" and not (issecretvalue and issecretvalue(tag)) then
+        local hash = 0
+        for i = 1, #tag do hash = (hash * HASH_PRIME + tag:byte(i)) % HASH_MOD end
+        db.packID = HASH:format(hash)
+    elseif not db.packID then
+        db.packID = ("%x%x"):format(time(), math.random(0, 0xFFFFFF))
+    end
+    return db.packID
+end
+
+function Alerts.PackLines()
+    local own = PackID()
+    local lines = { from = own }
     for _, alert in ipairs(Alerts.List()) do
-        lines[#lines + 1] = Alerts.Line(alert) .. "pack:" .. (alert.pack or db.packID .. "-" .. alert.id) .. ";"
+        lines[#lines + 1] = Alerts.Line(alert) .. "pack:" .. (alert.pack or own .. "-" .. alert.id) .. ";"
     end
     return lines[1] and lines or nil
 end
@@ -432,16 +446,27 @@ end
 -- changed or deleted stay that way (a changed one it dropped becomes theirs), and a changed one with a newer version
 -- waits in packUpdates for the player.
 -- packSeen keeps each one's latest version, for Restore.
+-- The player's own ones come back only when missing, as their own under the same key, so the next export updates them.
 function Alerts.MergePack(lines)
-    local db = RT.Data()
-    local seen, incoming, byKey, sources = db.packSeen, {}, {}, {}
-    if type(lines.from) == "string" then sources[lines.from] = true end
+    local db, own = RT.Data(), PackID()
+    local seen, incoming, byKey, sources, have, restore = db.packSeen, {}, {}, {}, {}, {}
+    if type(lines.from) == "string" and lines.from ~= own then sources[lines.from] = true end
+    for _, alert in ipairs(db.alerts) do have[alert.pack or own .. "-" .. alert.id] = true end
     for _, line in ipairs(lines) do
         local alert = type(line) == "string" and Alerts.Parse(line)
-        if alert and alert.pack and not byKey[alert.pack] and Source(alert.pack) ~= db.packID then
+        if alert and alert.pack and alert.pack ~= own and Source(alert.pack) == own then
+            if not have[alert.pack] then
+                restore[#restore + 1] = alert
+                have[alert.pack] = true
+            end
+        elseif alert and alert.pack and not byKey[alert.pack] and Source(alert.pack) ~= own then
             incoming[#incoming + 1] = alert
             byKey[alert.pack] = alert
         end
+    end
+    for _, alert in ipairs(restore) do
+        db.nextID = math.max(db.nextID, tonumber(alert.pack:match("%d+$")) + 1)
+        Alerts.Add(alert)
     end
     local mine = {}
     for i = #db.alerts, 1, -1 do
