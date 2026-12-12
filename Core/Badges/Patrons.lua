@@ -96,6 +96,7 @@ ns.BADGE_PATRONS = {
         ["Player-6798-00FC9234"] = { since = "2026-11", tier = "basic", claim = "f5ea9e7c" },
         ["Player-6798-011A7190"] = { since = "2024-10", tier = "epic", claim = "454e1cdd" },
         ["Player-6798-0135F74E"] = { since = "2026-12", tier = "epic", claim = "11a7373d" },
+        ["Player-6798-024304C6"] = { since = "2026-12", tier = "basic", claim = "bd9dfcb9" },
         ["Player-6798-045A47D6"] = { since = "2026-12", tier = "epic", claim = "edff5a86" },
         ["Player-6800-0006548E"] = { since = "2026-11", tier = "epic", claim = "601f6d90" },
         ["Player-6800-0016D511"] = { since = "2026-11", tier = "basic", claim = "7839a00f" },
