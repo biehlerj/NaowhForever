@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
+
+### Changed
+- HUD Editor: the boss reminders and the Encounter Power Bar are left out of the HUD and placed on
+  their own with Reminders Only, so the HUD Editor is less crowded (/nf move).
 
 ## 2.0.0
 
