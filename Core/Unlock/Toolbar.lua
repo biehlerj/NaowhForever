@@ -6,6 +6,7 @@ local H = ns.HudEditor
 
 local placement = H.placement
 local GuidesOn, CanUndo, CanRedo, PaintMarks = H.GuidesOn, H.CanUndo, H.CanRedo, H.PaintMarks
+local Filtered, Fade = H.Filtered, H.Fade
 local ShowPanel, CurrentLayout, LayoutMenu, LayoutEntries = H.ShowPanel, H.CurrentLayout, H.LayoutMenu, H.LayoutEntries
 
 local C = H.C
@@ -34,6 +35,9 @@ local TEXT_GUIDES = ns.L("Guides")
 local TEXT_GUIDES_HELP = ns.L("Lines a dragged element up with the others and the screen centre. Hold Alt to drag freely.")
 local TEXT_LAYOUTS = ns.L("Layouts")
 local TEXT_LAYOUTS_HELP = ns.L("Saves where everything is under a name, to load again later.")
+local TEXT_REMINDERS = ns.L("Reminders Only")
+local TEXT_REMINDERS_HELP = ns.L("Shows only the Raid Tools elements, like the reminders and the power bar.")
+local REMINDERS_GROUP = "Raid Tools"
 local NO_LAYOUT_VALUES = {}
 
 local configActive, reopenWindowOnExit = false, false
@@ -173,6 +177,21 @@ local function GuidesRow(f, y)
     return y + math.max(rowH, SwitchRow())
 end
 
+local function ShowOnly(group)
+    placement.only = group
+    UI.ClearMoverSelection()
+    for _, item in ipairs(placement.items) do Fade(item, Filtered(item)) end
+    H.RefreshPanel()
+    if configToolbar then configToolbar._reminders._refreshValue() end
+end
+
+local function RemindersRow(f, y)
+    f._reminders = BarSwitch(f, TEXT_REMINDERS, 0, y, function() return placement.only ~= nil end,
+        function(v) ShowOnly(v and REMINDERS_GROUP or nil) end)
+    ns.Tooltip(f._reminders, TEXT_REMINDERS, TEXT_REMINDERS_HELP)
+    return y + math.max(f._reminders:GetHeight(), SwitchRow())
+end
+
 local function BuildConfigToolbar()
     if configToolbar then return configToolbar end
     local f = ToolbarFrame()
@@ -185,6 +204,7 @@ local function BuildConfigToolbar()
     end
     local y = HistoryButtons(f, top)
     y = GuidesRow(f, y)
+    y = RemindersRow(f, y)
     f:SetHeight(y)
     configToolbar = f
     return f
@@ -207,6 +227,7 @@ end
 
 function ns.HideUnlockMode(windowClosing)
     configActive = false
+    ShowOnly(nil)
     UI.EndMoverMode()
     ns.SetAnchorGridShown(false)
     if configToolbar then configToolbar:Hide() end
@@ -219,6 +240,11 @@ end
 
 function ns.IsUnlockModeActive()
     return configActive
+end
+
+function ns.ShowReminderPlacement()
+    if not configActive then ns.ShowUnlockMode() end
+    ShowOnly(REMINDERS_GROUP)
 end
 
 H.PaintHistory, H.PaintLayout = PaintHistory, PaintLayout

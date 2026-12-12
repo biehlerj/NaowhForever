@@ -275,7 +275,7 @@ end
 function UI.SelectMover(handle, add)
     if not placement.active or InCombatLockdown() or not handle:IsVisible() then return end
     local item = handle._placement
-    if not item then return end
+    if not item or H.Filtered(item) then return end
     if add and placement.selected then
         if item.selected then Unselect(item) else Join(item) end
         return
@@ -308,7 +308,7 @@ end
 function UI.StartMoverDrag(handle)
     if not placement.active or InCombatLockdown() or not handle:IsVisible() then return end
     local item = handle._placement
-    if not item then return end
+    if not item or H.Filtered(item) then return end
     if not item.selected then UI.SelectMover(handle) end
     if IsLocked(item) then return end
     item.before = Snapshot()

@@ -8,7 +8,7 @@ local placement = H.placement
 local Grouped, Bounds, IsLocked = H.Grouped, H.Bounds, H.IsLocked
 local Queue, Moved, ReapplyAll = H.Queue, H.Moved, H.ReapplyAll
 local StopDrag, Refresh, PickTarget = H.StopDrag, H.Refresh, H.PickTarget
-local AnchorOf, Capture = H.AnchorOf, H.Capture
+local AnchorOf, Capture, Filtered = H.AnchorOf, H.Capture, H.Filtered
 
 local C = H.C
 local LOCK_BADGE, LOCK_INSET = 12, 4
@@ -45,9 +45,50 @@ local function PaintMarks(item)
     end
 end
 
+local function HoldFade(item, frame, alpha)
+    if item.fadeAlpha and not item.fading then
+        item.fadeAlpha = alpha
+        item.fading = true
+        frame:SetAlpha(0)
+        item.fading = nil
+    end
+end
+
+local function Fade(item, faded)
+    if faded == (item.fadeAlpha ~= nil) then return end
+    local frame = item.frame
+    if not faded then
+        local alpha = item.fadeAlpha
+        item.fadeAlpha = nil
+        frame:SetAlpha(alpha)
+        for _, group in ipairs(item.paused) do
+            if group:IsPaused() then group:Play() end
+        end
+        item.paused = nil
+        return
+    end
+    if not item.fadeHooked then
+        item.fadeHooked = true
+        hooksecurefunc(frame, "SetAlpha", function(_, alpha) HoldFade(item, frame, alpha) end)
+    end
+    item.fadeAlpha = frame:GetAlpha()
+    -- Alpha animations don't go through SetAlpha, so a blinking element would show through.
+    item.paused = {}
+    for _, group in ipairs({ frame:GetAnimationGroups() }) do
+        if group:IsPlaying() then
+            group:Pause()
+            item.paused[#item.paused + 1] = group
+        end
+    end
+    item.fading = true
+    frame:SetAlpha(0)
+    item.fading = nil
+end
+
 local function Register(item)
     local old = placement.byLabel[item.label]
     if old then
+        Fade(old, false)
         for i, other in ipairs(placement.items) do
             if other == old then table.remove(placement.items, i); break end
         end
@@ -70,7 +111,7 @@ local function WatchFrame(item, frame, handle, label)
 end
 
 local function Clicked(item, handle, button)
-    if not placement.active or InCombatLockdown() or item.dragging or item.dragged then return end
+    if not placement.active or InCombatLockdown() or item.dragging or item.dragged or Filtered(item) then return end
     if button ~= "LeftButton" then return end
     if placement.picking then
         PickTarget(item)
@@ -87,7 +128,7 @@ local function HandleScripts(item, handle)
     handle:EnableMouse(true)
     handle:RegisterForDrag("LeftButton")
     handle:SetScript("OnEnter", function()
-        if not placement.active then return end
+        if not placement.active or Filtered(item) then return end
         item.hovered = true
         Refresh(item)
     end)
@@ -118,6 +159,7 @@ function UI.BindMover(handle, frame, label, onMoved, page, feature, ownAnchor)
     Queue(label, "size")
     HandleScripts(item, handle)
     Refresh(item)
+    Fade(item, Filtered(item))
 end
 
 function UI.AttachMover(frame, label, onMoved, page, feature, ownAnchor)
@@ -190,7 +232,7 @@ local function OnWatchEvent(_, event)
     end
 end
 
-H.PaintMarks, H.PaintEditMode = PaintMarks, PaintEditMode
+H.PaintMarks, H.PaintEditMode, H.Fade = PaintMarks, PaintEditMode, Fade
 
 local watch = CreateFrame("Frame")
 watch:RegisterEvent("PLAYER_LOGIN")

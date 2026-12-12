@@ -61,7 +61,7 @@ if not RT.STANDALONE_ON then
         help = "Text, bar, icon and circle reminders are moved in the HUD Editor. Click one there, then "
             .. "Settings, to change its size and look.",
         rows = {
-            { label = "Place the Reminders", buttonText = TEXT_HUD, button = function() ns.ShowUnlockMode() end,
+            { label = "Place the Reminders", buttonText = TEXT_HUD, button = function() ns.ShowReminderPlacement() end,
               needs = On, why = OFF },
         },
     })
@@ -163,7 +163,7 @@ if not RT.STANDALONE_ON then
         id = "power", name = "Encounter Power Bar", order = ORDER.power, switch = "powerBar",
         help = "In raids, shows a boss fight's extra power bar in the Bar Reminders' look.",
         rows = {
-            { label = "Place the Bar", buttonText = TEXT_HUD, button = function() ns.ShowUnlockMode() end,
+            { label = "Place the Bar", buttonText = TEXT_HUD, button = function() ns.ShowReminderPlacement() end,
               needs = Needs("powerBar"), why = NEEDS_POWER },
         },
     })

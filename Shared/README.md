@@ -169,7 +169,8 @@ Each file uses only the ones above it in `Shared.xml`. Every part sits on `ns.Sh
   studio, rows = { ... } })`, rows like `{ key = "iconSize", label = "Icon Size", slider = { 12,
   32, 1 } }` and `Settings.Group("Clock")` between them (see `Settings/Settings.lua`).
   `Page:Info({ id, name, lines })` is a card of text lines; `lines` may be a function, called each time the
-  open card is drawn (Battleground History's matches).
+  open card is drawn (Battleground History's matches). A line's `colour` paints its text (a warning in
+  `Style.RED_RGB`).
   `Settings.Group(title, true)` folds the rows up to the next group under a chevron, shut until
   clicked, for this session; a search hit or a jump to one of its rows opens it (AuraBuffs' raid and
   personal buffs). A

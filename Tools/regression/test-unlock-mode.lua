@@ -133,6 +133,7 @@ function Frame:GetStringWidth() return #(self.text_ or "") * 6 end
 function Frame:GetStringHeight() return 12 end
 function Frame:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
 function Frame:SetAlpha(a) self.alpha = a end
+function Frame:GetAlpha() return self.alpha or 1 end
 function Frame:EnableMouse(v) self.mouse = v end
 function Frame:SetTexture(t) self.texture = t end
 
@@ -238,9 +239,10 @@ function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) f
 local UI = {}
 ns.UI = UI
 UI.SlimScroll = function(parent) return NewFrame("ScrollFrame", parent) end
-UI.BuildToggleControl = function(parent)
+UI.BuildToggleControl = function(parent, _, get, set)
     local switch = NewFrame("Button", parent)
     switch._refreshValue = NOOP
+    switch.get, switch.set = get, set
     return switch
 end
 
@@ -810,6 +812,55 @@ Fire(toolbar._elements, "OnClick")
 Check(panel:IsShown() and settings.elementsPanel == true, "and shows it again")
 ns.HideUnlockMode()
 Check(not panel:IsShown(), "leaving the HUD Editor hides the panel")
+
+-- Reminders Only: just the Raid Tools elements, the rest faded and left alone, until it is
+-- turned off or the HUD Editor closes.
+local cds, cdsMover = Display("Raid Cooldowns", 80, 80, -400, 200)
+cdsMover._placement.page = "Raid Tools/Raid Cooldowns"
+local blink = { state = "playing" }
+function blink:IsPlaying() return self.state == "playing" end
+function blink:IsPaused() return self.state == "paused" end
+function blink:Pause() self.state = "paused" end
+function blink:Play() self.state = "playing" end
+timer.GetAnimationGroups = function() return blink end
+ns.ShowUnlockMode()
+Flush()
+Check(not toolbar._reminders.get() and #Rows() == 4, "the HUD Editor opens on every element")
+toolbar._reminders.set(true)
+Flush()
+Check(toolbar._reminders.get() and #Rows() == 1 and RowOf("Raid Cooldowns"), "Reminders Only lists only Raid Tools")
+Check(timer:GetAlpha() == 0 and cds:GetAlpha() == 1, "the other elements fade")
+Check(blink.state == "paused", "and their alpha animations pause, so a blink can't show through")
+Click(timerMover, "LeftButton")
+Fire(timerMover, "OnEnter")
+UI.StartMoverDrag(timerMover)
+Check(not timerMover._placement.selected and not timerMover._placement.hovered and not ns.HudEditor.placement.dragging,
+    "a faded plate still covers its element but cannot be hovered, picked or dragged")
+timer:SetAlpha(0.5)
+Check(timer:GetAlpha() == 0, "the module setting its own alpha does not bring a faded element back")
+local late, lateMover = Display("Late Element", 40, 40, 100, 100)
+Check(late:GetAlpha() == 0 and #Rows() == 1, "an element made while it is on is faded too")
+lateMover:Hide()
+local late2, late2Mover = Display("Late Element", 40, 40, 100, 100)
+Check(late:GetAlpha() == 1 and late2:GetAlpha() == 0, "a mover bound again under its label hands the fade over")
+toolbar._reminders.set(false)
+Flush()
+Check(#Rows() == 5 and timer:GetAlpha() == 0.5 and late2:GetAlpha() == 1,
+    "turned off, every element is back at the alpha its module last asked for")
+Check(blink.state == "playing", "and the paused animations play on")
+timer.GetAnimationGroups = nil
+timer:SetAlpha(1)
+late2Mover:Hide()
+ns.HideUnlockMode()
+ns.ShowReminderPlacement()
+Flush()
+Check(ns.IsUnlockModeActive() and toolbar._reminders.get() and #Rows() == 1 and meter:GetAlpha() == 0,
+    "Place the Reminders opens the HUD Editor straight into Reminders Only")
+meter:SetAlpha(0)
+ns.HideUnlockMode()
+Check(not toolbar._reminders.get() and meter:GetAlpha() == 0, "an element its module hid while faded stays hidden")
+meter:SetAlpha(1)
+cdsMover:Hide()
 
 -- Several selected: Shift-click adds and takes away, the tag gives way to a bar over an outline
 -- round them all, and they align, space out, move and lock together.

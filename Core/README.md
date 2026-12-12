@@ -369,6 +369,13 @@ HUD Editor
   through `UI.SetMoverFollows` while it does, and counts as following it like an anchored one: a
   drag of that element does not snap to it, and a selection of both moves it once.
 - Size and position changes are queued and handled once a frame.
+- Reminders Only (`placement.only`, a page's first part) fades every other element's frame to alpha 0
+  (`H.Fade`). Its plate stays shown and keeps the mouse, so it still covers its element and no click
+  reaches the module's own frame, maybe a secure one; the editor ignores hover, clicks and drags on it.
+  Mouse switches are left alone because a plate anchored to a protected frame cannot change them in combat.
+  A `SetAlpha` hook on the frame holds the fade and keeps the alpha the module last asked for, which
+  goes back on leaving, so a module that hid its frame by alpha meanwhile stays hidden. A mover bound
+  while it is on is faded at once, and one bound again under its label hands the fade over.
 - Before each change by hand the editor keeps every element's spot and anchor (50 steps); a run of
   arrow nudges to one selection is one step. Loading a layout is a change like any other.
 - A module's resize grip sizes from its own corner, so the anchor leaves the frame alone until

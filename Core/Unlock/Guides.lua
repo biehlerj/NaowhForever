@@ -4,7 +4,7 @@ local T = ns.THEME
 local H = ns.HudEditor
 
 local placement = H.placement
-local Pixel, Box, Grouped = H.Pixel, H.Box, H.Grouped
+local Pixel, Box, Grouped, Filtered = H.Pixel, H.Box, H.Grouped, H.Filtered
 local Follows, AnchorOf, Gap = H.Follows, H.AnchorOf, H.Gap
 
 local ROUND = H.C.ROUND
@@ -81,7 +81,7 @@ end
 local function GuidesOn() return ns.UnlockModeSettings.Get("guides") ~= false end
 
 local function Guiding(item, other)
-    return other ~= item and other.handle:IsVisible() and not Follows(other.label, item.label)
+    return other ~= item and other.handle:IsVisible() and not Filtered(other) and not Follows(other.label, item.label)
         and not (other.selected and Grouped())
 end
 

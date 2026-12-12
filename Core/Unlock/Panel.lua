@@ -7,6 +7,7 @@ local H = ns.HudEditor
 local placement = H.placement
 local Marks, IsLocked = H.Marks, H.IsLocked
 local Refresh, PaintMarks = H.Refresh, H.PaintMarks
+local GroupOf, Filtered = H.GroupOf, H.Filtered
 
 local C = H.C
 local PANEL_W, PANEL_PAD, PANEL_HEAD = 248, 12, 40
@@ -20,7 +21,6 @@ local TITLE_SIZE, GROUP_SIZE, ROW_TEXT_SIZE = 14, 10, 12
 local GROUP_TITLE_DROP = 6
 local FOREVER = { groupH = 26, groupGap = 2, groupSize = 12, icon = 16, iconOff = 0.75, countRoom = 76 }
 local PANEL_NAME = "NaowhForeverHudElements"
-local OTHER_GROUP = "Other"
 local TEXT_TITLE = ns.L("Elements")
 local TEXT_FIND = ns.L("Find an element")
 local TEXT_LOCK, TEXT_UNLOCK = ns.L("Lock in place"), ns.L("Unlock")
@@ -28,10 +28,6 @@ local TEXT_LOCK, TEXT_UNLOCK = ns.L("Lock in place"), ns.L("Unlock")
 local panel, panelQueued
 local folded = {}
 local RefreshPanel
-
-local function GroupOf(item)
-    return item.page and item.page:match("^[^/]+") or OTHER_GROUP
-end
 
 local function ByName(a, b) return ns.L(a.name) < ns.L(b.name) end
 local function ByLabel(a, b) return ns.L(a.label) < ns.L(b.label) end
@@ -44,7 +40,7 @@ local function PanelList()
     local filter = ns.Lower(panel.search:GetText())
     local groups, byName = {}, {}
     for _, item in ipairs(placement.items) do
-        if item.handle:IsShown() and Matches(item, filter) then
+        if item.handle:IsShown() and not Filtered(item) and Matches(item, filter) then
             local name = GroupOf(item)
             local group = byName[name]
             if not group then

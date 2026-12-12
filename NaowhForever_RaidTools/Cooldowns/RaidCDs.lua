@@ -3131,4 +3131,4 @@ do
 end
 
 CD.CDReset = function() ResetAll(HOLD) end
-CD.CDDoorLine = DoorLine
+CD.CDUnavailable = function() return unavailable end

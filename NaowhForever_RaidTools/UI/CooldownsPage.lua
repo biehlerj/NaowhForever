@@ -47,10 +47,14 @@ local SIDES = Choices({ "Top", "Bottom", "Left", "Right" })
 local SOUNDS = Choices(CD.Media.SOUND_NAMES)
 
 local OFF_WHY = "Turn on Raid Tools"
+local UNAVAILABLE_WHY = "Your game client can't read cooldown timers exactly, so the list can't run"
+local WARNING = ns.Shared.Style.RED_RGB
+local TEXT_CDS_WARNING = "Raid Cooldowns will not work in restricted content (raid boss fights and battlegrounds). "
+    .. "Other players in your group need this feature turned on to work."
 local TEXT_SHARED = "Spells that buff other players, like Blessing of Protection or Innervate, can't be tied to who "
     .. "cast them. When two players have the same one, your own casts are always yours and the rest go to whoever "
     .. "had it ready. In a boss fight the game can hide these buffs, and then both show it as used."
-local TEXT_CHECK = "Value Check"
+local TEXT_REQUESTS_WARNING = "In restricted areas any whisper brings up the popup, since the addon can't read the message."
 local TEXT_NOTE_TITLE = "Kick Block"
 local TEXT_NOTE_HELP = "Paste it from intstart to intend. Start a line with Boss1: to Boss5: or Focus: to say what it "
     .. "kicks; lines without a label go in order, line 1 on Boss2. List a name twice for two kicks."
@@ -81,8 +85,12 @@ end
 
 local listPage = Settings.Page(CD.COOLDOWNS_PAGE, CD.SettingsStore("cds"))
 
+listPage:Info({ id = "warning", name = "Where It Works", order = 1, open = true,
+    lines = { { text = TEXT_CDS_WARNING, colour = WARNING }, { text = TEXT_SHARED } } })
+
 listPage:Card({
-    id = "list", name = "Raid Cooldowns", order = 10, switch = "enabled", switchWhy = SwitchWhy,
+    id = "list", name = "Raid Cooldowns", order = 10, switch = "enabled",
+    switchWhy = function() return SwitchWhy() or (CD.CDUnavailable() and UNAVAILABLE_WHY or nil) end,
     help = "Defensives, externals, taunts and interrupts for everyone in the group, with their cooldowns.",
     rows = {
         { key = "sort", label = "Sort By", choice = SORT },
@@ -112,47 +120,22 @@ listPage:Card({
     },
 })
 
-listPage:Info({
-    id = "check", name = "Timer Check", order = 30,
-    lines = function()
-        return { { title = TEXT_CHECK, text = CD.CDDoorLine() }, { text = TEXT_SHARED } }
-    end,
-})
-
-local function SpellRows(token)
-    local rows = {}
-    for _, c in ipairs(CD.CDPicker.classes) do
-        if c.token == token then
-            for _, spell in ipairs(c.spells) do
-                rows[#rows + 1] = { key = spell.key, label = Icon(spell.icon) .. " " .. spell.name, toggle = true,
-                    needs = Needs("cds"), why = "Needs Raid Cooldowns" }
-            end
-        end
+local spellRows = {}
+for _, c in ipairs(CD.CDPicker.classes) do
+    spellRows[#spellRows + 1] = Group(LOCALIZED_CLASS_NAMES_MALE[c.token])
+    for _, spell in ipairs(c.spells) do
+        spellRows[#spellRows + 1] = { key = spell.key, label = Icon(spell.icon) .. " " .. spell.name, toggle = true,
+            needs = Needs("cds"), why = "Needs Raid Cooldowns" }
     end
-    return rows
 end
 
-local spellsPage = Settings.Page(CD.SPELLS_PAGE, CD.CDPicker.store)
-spellsPage:Card({ id = "WARRIOR", name = "Warrior", order = 1, help = "The Warrior spells the list tracks.",
-    rows = SpellRows("WARRIOR") })
-spellsPage:Card({ id = "PALADIN", name = "Paladin", order = 2, help = "The Paladin spells the list tracks.",
-    rows = SpellRows("PALADIN") })
-spellsPage:Card({ id = "HUNTER", name = "Hunter", order = 3, help = "The Hunter spells the list tracks.",
-    rows = SpellRows("HUNTER") })
-spellsPage:Card({ id = "ROGUE", name = "Rogue", order = 4, help = "The Rogue spells the list tracks.",
-    rows = SpellRows("ROGUE") })
-spellsPage:Card({ id = "PRIEST", name = "Priest", order = 5, help = "The Priest spells the list tracks.",
-    rows = SpellRows("PRIEST") })
-spellsPage:Card({ id = "SHAMAN", name = "Shaman", order = 6, help = "The Shaman spells the list tracks.",
-    rows = SpellRows("SHAMAN") })
-spellsPage:Card({ id = "MAGE", name = "Mage", order = 7, help = "The Mage spells the list tracks.",
-    rows = SpellRows("MAGE") })
-spellsPage:Card({ id = "WARLOCK", name = "Warlock", order = 8, help = "The Warlock spells the list tracks.",
-    rows = SpellRows("WARLOCK") })
-spellsPage:Card({ id = "DRUID", name = "Druid", order = 9, help = "The Druid spells the list tracks.",
-    rows = SpellRows("DRUID") })
+Settings.Page(CD.SPELLS_PAGE, CD.CDPicker.store):Card({ id = "spells", name = "Cooldowns to Track", order = 1,
+    help = "The spells the list tracks, by class.", rows = spellRows })
 
 local requestPage = Settings.Page(CD.REQUESTS_PAGE, CD.SettingsStore("pi"))
+
+requestPage:Info({ id = "warning", name = "In Restricted Areas", order = 1, open = true,
+    lines = { { text = TEXT_REQUESTS_WARNING, colour = WARNING } } })
 
 requestPage:Card({
     id = "pi", name = "Power Infusion Popup", order = 10, switch = "enabled", switchWhy = SwitchWhy,

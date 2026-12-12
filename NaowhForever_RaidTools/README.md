@@ -140,7 +140,7 @@ NaowhForever_RaidTools/
 - The cooldown list knows another player's buff without reading it: each member gets an `AuraContainer`
   filtered to the tracked spell IDs, and whether the container laid out an aura (`IsMouseOver` over its
   bounds) says the buff is there. `EvaluateColorValueFromBoolean` carries timer state the same way; the
-  Timer Check card says whether this client returns those values exactly. Both still work while aura
+  `/prt cd door` value check says whether this client returns those values exactly. Both still work while aura
   data is secret, and either may stop working in a client update.
 - Forever has one specialization per class, and its spells are ranked: each tracked spell lists every
   rank's buff and cast ID. castOnly spells (interrupts, stuns, AOE taunts) leave no buff, so other

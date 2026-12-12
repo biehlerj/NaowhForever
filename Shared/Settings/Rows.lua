@@ -560,6 +560,8 @@ local function SetInfoLine(row, line)
         row.text:SetPoint("TOPLEFT", PAD, -INFO_TOP)
     end
     row.text:SetWidth(row:GetWidth() - PAD * 2)
+    local colour = line.colour or T.muted
+    row.text:SetTextColor(colour.r, colour.g, colour.b)
     row.text:SetText(ns.L(line.text) or "")
     local textH = line.text and math.ceil(row.text:GetStringHeight()) or 0
     local titleH = titled and (LABEL_SIZE + (line.text and INFO_GAP or 0)) or 0
