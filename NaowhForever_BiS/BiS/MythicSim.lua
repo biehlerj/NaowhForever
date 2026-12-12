@@ -31,7 +31,7 @@ local function Number(v)
     v = tonumber(v) or 0
     if v ~= v or v == math.huge or v == -math.huge then return "0" end
     if v == math.floor(v) then return ("%d"):format(v) end
-    return (("%.4f"):format(v):gsub("0+$", ""))
+    return (("%.4f"):format(v):gsub("0+$", ""):gsub("%.$", ""))
 end
 
 local function Numbers(list)

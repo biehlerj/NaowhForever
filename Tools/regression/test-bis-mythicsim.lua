@@ -71,7 +71,7 @@ local function Fixture(o)
         GetSpellHitModifier = function() return 0 end,
         GetDodgeChance = function() return 5 end,
         GetParryChance = function() return 5 end,
-        GetBlockChance = function() return 0 end,
+        GetBlockChance = function() return o.block or 0 end,
         UnitAttackPower = function() return 1200, 100, 0 end,
         UnitRangedAttackPower = function() return 50, 0, 0 end,
         GetManaRegen = function() return 0.5, 0.25 end,
@@ -135,6 +135,11 @@ Case("identity, the sheet and the spells you know", function()
     Has(out, '"auras":[1001,1002]')
     Has(out, '"knownSpells":[6,78]')
     assert(Fixture({ race = "Orc" }).Export():find('"race":"Orc"', 1, true))
+end)
+
+Case("a stat that rounds to a whole number is written without a trailing dot", function()
+    Has(Fixture({ block = 9.99999 }).Export(), '"block":10,')
+    Has(Fixture({ block = 10.00003 }).Export(), '"block":10,')
 end)
 
 Case("no export while the game keeps your stats secret", function()
