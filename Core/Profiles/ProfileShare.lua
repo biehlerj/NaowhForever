@@ -15,6 +15,7 @@ local MAX_ID = 2147483647
 local ITEM_ID_LIMIT = 2147483648
 local MAX_PICKS = 50
 local MAX_QUEST_REWARDS = 2000
+local MAX_RAID_REMINDERS, RAID_LINE_MAX = 2000, 4000
 local ZERO = "\0"
 local DEFAULT_PROFILE = "Default"
 local MACROS_ADDON = "NaowhForever_Macros"
@@ -44,13 +45,16 @@ local PARTS = {
       share = ns.L("The quest rewards you saved with Alt-click.") },
     { key = "look", label = "Look", help = "Skin, theme colors, font and window scale, for every profile",
       share = ns.L("Skin, theme colors, font and window scale.") },
+    { key = "raidReminders", label = "Raid Reminders",
+      help = "Added next to your own; ones you changed or deleted stay that way",
+      share = ns.L("Your Raid Tools boss reminders.") },
 }
 local LEGACY_PARTS = {
     { key = "library", label = "Macro Library", help = "Added next to your Library, never over it",
       share = ns.L("The macros you saved to the Macros Library.") },
 }
 local API_PARTS = { settings = true, macros = true, library = true, builds = true,
-    bisLists = true, questRewards = true, look = true }
+    bisLists = true, questRewards = true, look = true, raidReminders = true }
 local BAR_KINDS_NEED_ID = { spell = true, item = true }
 local BAR_FLAGS = { "keys", "macros", "website", "petOff" }
 local BAR_BUTTONS = { ACTIONBUTTON = 12, MULTIACTIONBAR1BUTTON = 12, MULTIACTIONBAR2BUTTON = 12,
@@ -71,6 +75,7 @@ local TEXT_MODULES = ns.L("%d modules")
 local TEXT_CLASS_MACROS = ns.L("%d class macros")
 local TEXT_QUEST_REWARDS = ns.L("%d quest rewards")
 local TEXT_BAR_SETS = ns.L("%d bar sets")
+local TEXT_RAID_REMINDERS = ns.L("%d reminders")
 local TEXT_NOTHING_TO_READ = ns.L("Nothing to read.")
 local TEXT_IMPORT_FAILED = ns.L("Naowh Forever import failed: ")
 local TEXT_SPEC_SWITCH_OFF = ns.L("Per-spec profile switching is off while every character shares '%s'; your spec "
@@ -332,6 +337,8 @@ local function Collect(root)
     parts.builds = CollectBuilds(account, budget)
     parts.questRewards = CollectQuestRewards(root, budget)
     parts.look = CollectLook(account, budget)
+    parts.raidReminders = ns.RaidTools and ns.RaidTools.Alerts.PackLines()
+    if parts.raidReminders and #parts.raidReminders > MAX_RAID_REMINDERS then budget.over = true end
     return parts, budget.over
 end
 
@@ -447,6 +454,7 @@ local function PartDetail(key, data)
     end
     if key == "macros" then return TEXT_CLASS_MACROS:format(ClassMacroCount(data)) end
     if key == "questRewards" then return TEXT_QUEST_REWARDS:format(QuestRewardCount(data)) end
+    if key == "raidReminders" then return TEXT_RAID_REMINDERS:format(#data) end
     if LIST_NOUN[key] then return ("%d %s"):format(ListCount(data), LIST_NOUN[key]) end
 end
 
@@ -849,6 +857,25 @@ local function ImportLook(look)
     end
 end
 
+-- Raid Tools merges them the next time it reads its reminders, so they land even while it is turned off.
+local function ImportRaidReminders(lines)
+    local account = ns.AccountSettings()
+    if type(account.raidTools) ~= "table" then account.raidTools = {} end
+    local keep = { from = type(lines.from) == "string" and lines.from or nil }
+    for _, line in ipairs(lines) do
+        if type(line) == "string" and #line <= RAID_LINE_MAX and #keep < MAX_RAID_REMINDERS then
+            keep[#keep + 1] = line
+        end
+    end
+    local waiting = type(account.raidTools.packLines) == "table" and account.raidTools.packLines or {}
+    waiting[#waiting + 1] = keep
+    account.raidTools.packLines = waiting
+    if ns.RaidTools then
+        ns.RaidTools.Alerts.List()
+        ns.RaidTools.Alerts.AskUpdates()
+    end
+end
+
 local function ImportTarget(payload, name, overwrite)
     local trimmed = type(name) == "string" and Trim(name)
     local replace = overwrite and trimmed ~= DEFAULT_PROFILE and ns.ProfileExists(trimmed)
@@ -878,6 +905,7 @@ function ns.ImportProfile(payload, wanted, name, overwrite)
     end
     if wanted.builds and ns.Training and type(parts.builds) == "table" then added.builds = AddBuilds(parts.builds) end
     if wanted.look and type(parts.look) == "table" then ImportLook(parts.look) end
+    if wanted.raidReminders and type(parts.raidReminders) == "table" then ImportRaidReminders(parts.raidReminders) end
 
     ns.SwitchProfile(name)
     if ns.RefreshRuntime then ns.RefreshRuntime() end

@@ -490,6 +490,37 @@ Case("the installer API leaves bar sets out, both ways", function()
     assert(w.db.account.barSets.PALADIN.Raid == nil, "a string with bar sets adds none through the API")
 end)
 
+Case("Raid reminders go out with the profile and come in through the installer for Raid Tools to merge", function()
+    local w = World()
+    local ns = w.ns
+    ns.ListProfiles = function() return { "Default" } end
+    ns.ProfileTable = function(name) return w.db.profiles[name] end
+    ns.SetAccountProfile = function() return true end
+    local merged, asked = 0, false
+    ns.RaidTools = { Alerts = {
+        PackLines = function() return { "alert:Breath;boss:Onyxia;pack:ab-1;", "alert:Fear;pack:ab-2;", from = "ab" } end,
+        List = function() merged = merged + 1 end,
+        AskUpdates = function() asked = true end,
+    } }
+    local API = getfenv(ns.ExportProfile)._G.NaowhForever_API
+    local text = assert(API:ExportProfile("Default"))
+    local payload = assert(ns.DecodeProfile(text))
+    assert(#payload.parts.raidReminders == 2, "the reminders go in the installer's string")
+    local list = ns.ProfileStringParts(payload)
+    assert(list[#list].key == "raidReminders" and list[#list].detail == "2 reminders", list[#list].detail)
+    w.db.account.raidTools = { alerts = {} }
+    assert(API:ImportProfile(text, "Naowh"))
+    local waiting = w.db.account.raidTools.packLines
+    assert(#waiting == 1 and #waiting[1] == 2 and waiting[1].from == "ab" and merged == 1,
+        "they wait for Raid Tools, which merges them, with the account that made them")
+    assert(asked, "and asks about the ones the player changed")
+    ns.RaidTools = nil
+    w.db.account.raidTools = nil
+    assert(API:ImportProfile(text, "Naowh"))
+    assert(API:ImportProfile(text, "Naowh"))
+    assert(#w.db.account.raidTools.packLines == 2, "with Raid Tools off each import waits its turn")
+end)
+
 Case("Library macros join yours; a name you have, or one that is no macro, stays out", function()
     local w = World()
     local payload = Payload(w)
@@ -1041,7 +1072,7 @@ Case("the page: the profile in use, the others with Use, a switch per part, a pa
     w.active = "Default"
 
     local tiles = view.drawn.part
-    assert(#tiles == 7 and tiles[1].key == "settings" and tiles[1].switch.on == true)
+    assert(#tiles == 8 and tiles[1].key == "settings" and tiles[1].switch.on == true)
     assert(tiles[1].detail.text == "2 modules", tostring(tiles[1].detail.text))
     assert(tiles[6].key == "questRewards" and tiles[6].name.text == "Saved Quest Items" and tiles[6].ready == true)
     assert(tiles[6].detail.text == "2 quest rewards", tiles[6].detail.text)
@@ -1086,7 +1117,7 @@ Case("the page: the profile in use, the others with Use, a switch per part, a pa
     w.db.profiles.Default.tankReminder.importedPack = { name = "Naowh's Pack" }
     ns.BuildProfileSettings(parent, -10)
     tiles = view.drawn.part
-    assert(#tiles == 7 and tiles[6].key == "questRewards" and tiles[6].switch.mouse == true,
+    assert(#tiles == 8 and tiles[6].key == "questRewards" and tiles[6].switch.mouse == true,
         "a profile from a pack shares like any other")
 
     ---@diagnostic disable-next-line: duplicate-set-field

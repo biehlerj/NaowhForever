@@ -121,6 +121,7 @@ local function Fixture(settings, realDisplay)
         }
     end
     Load({ "NaowhForever_RaidTools/View/PowerBar.lua" }, env)
+    RT.Alerts = { AskUpdates = function() end }
     for i = 1, #frames do
         local f = frames[i]
         if f.events.PLAYER_LOGIN then f.script(f, "PLAYER_LOGIN") end

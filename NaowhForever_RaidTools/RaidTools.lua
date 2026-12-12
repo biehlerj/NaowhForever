@@ -90,6 +90,8 @@ function RT.Data()
     if type(data.nextID) ~= "number" then data.nextID = 1 end
     if type(data.raidLists) ~= "table" then data.raidLists = {} end
     if type(data.probe) ~= "table" then data.probe = {} end
+    if type(data.packSeen) ~= "table" then data.packSeen = {} end
+    if type(data.packUpdates) ~= "table" then data.packUpdates = {} end
     data.shared, data.moveHidden = nil, nil
     return data
 end
@@ -126,6 +128,7 @@ local function OnLogin(self)
         for _, kind in ipairs({ "text", "bar", "icon", "circle" }) do S.DB()[kind .. "Decimals"] = false end
     end
     if STANDALONE_ON and GetSetting("enabled") then RT.Print(TEXT_STANDALONE) end
+    RT.Alerts.AskUpdates()
 end
 
 local boot = CreateFrame("Frame")

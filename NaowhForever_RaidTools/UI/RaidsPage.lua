@@ -49,10 +49,12 @@ local TEXT_IMPORT_TITLE = "Import Boss Reminders"
 local TEXT_IMPORT_HELP = "Paste boss reminder lines from another player. They are added next to the ones you already have."
 local TEXT_EXPORT_TITLE = "Export Boss Reminders"
 local TEXT_IMPORTED = "%d boss reminders imported."
+local TEXT_RESTORE_DELETED, TEXT_RESTORE_TITLE = "Restore %d Deleted", "Restore Deleted"
+local TEXT_RESTORE_HELP = "Brings back the reminders from an imported profile that you deleted."
 -- The right-click menu's labels, and what Copy takes from each editor tab; a reminder's name, text and spell stay its own.
 local MENU = {
     text = { duplicate = "Duplicate", copy = "Copy %s", paste = "Paste %s", ungroup = "Remove from group",
-        delete = "Delete" },
+        restore = "Restore Shared Version", delete = "Delete" },
     order = { "Trigger", "Display", "Sound", "Load" },
     Trigger = { "trigger", "casts", "modKey", "barLeft", "lead", "phases", "times", "castID", "emote" },
     Display = { "type", "hideTimer", "hideSwipe", "ticks", "barIcon", "colour", "ink" },
@@ -65,7 +67,7 @@ local allPane, raidPane, bossView, abilityView, abilityBack, abilityTitle, abili
 local listContent
 local bossCards, listRows, listHeads, entries, groupHeads = {}, {}, {}, {}, {}
 local raid, boss, selected, copied
-local importBox, importDimmer
+local importBox, importDimmer, restoreButton
 
 local Render
 
@@ -119,6 +121,12 @@ local function AlertMenu(owner, alert)
         if alert.group ~= "" then
             root:CreateButton(MENU.text.ungroup, function()
                 alert.group = ""
+                Render()
+            end)
+        end
+        if Alerts.Restorable(alert) then
+            root:CreateButton(MENU.text.restore, function()
+                selected = Alerts.Restore(alert)
                 Render()
             end)
         end
@@ -485,7 +493,18 @@ local function OpenImport()
         local cancel = W.Button(panel, TEXT_CANCEL, false, function() importDimmer:Hide() end)
         cancel:SetWidth(IMPORT_BUTTON_W)
         cancel:SetPoint("BOTTOMLEFT", panel, "BOTTOM", GAP, PAD)
+        restoreButton = W.Button(panel, "", false, function()
+            importDimmer:Hide()
+            selected = Alerts.RestoreDeleted() or selected
+            Render()
+        end)
+        restoreButton:SetWidth(IMPORT_BUTTON_W)
+        restoreButton:SetPoint("BOTTOMLEFT", PAD, PAD)
+        ns.Tooltip(restoreButton, TEXT_RESTORE_TITLE, TEXT_RESTORE_HELP)
     end
+    local deleted = #Alerts.Deleted()
+    restoreButton.label:SetText(TEXT_RESTORE_DELETED:format(deleted))
+    restoreButton:SetShown(deleted > 0)
     importBox:SetText("")
     importDimmer:Show()
     importBox:SetFocus()
