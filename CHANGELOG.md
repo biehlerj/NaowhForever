@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
 ### Raid Reminders
 
@@ -40,6 +40,72 @@ installed and turned on for them to fire. Find them under /nf > Reminders.
 ### Added
 - Inspect Panel: each enchanted slot shows its enchant beside it in green, as on your character
   panel; on by default (/nf, Character & Gear, Character & Inspect, Inspect Panel, Enchant Text).
+- Group Finder Roles: right-click any listing to whisper its leader without opening chat. On a group
+  it also offers Apply or Ask to Join. (QoL > Questing & Group > Group Finder Roles)
+- Raid Tools: Game Dialog Volume and Only Speech on Dialog, so spoken reminders are loud enough (/nf
+  > Reminders > Reminder Options > Speech).
+- Raid Tools: background colour and opacity for bar and circle reminders, and an Icon on bars toggle
+  on a reminder's Display tab (/nf > Reminders > Reminder Options > Bar / Circle).
+- Sound dropdowns have a search box.
+- Professions: the Alts button opens a window of that alt's recipes (known, learnable now, needs
+  more skill, needs next rank) with their reagents, even while the alt is offline; log in to each
+  alt and open its professions once to fill it in (Settings, Professions, Buying and Selling, Your
+  Alts' Professions).
+- Buff Reminders: Consumables on Their Own Row puts consumable reminders on a second row, below your
+  buffs or above with Grow Upward (/nf > Combat > Buffs & Consumables > Size).
+- Raid Tools: + Reminder reminders can fire on the pull (with phases), a boss cast, or a boss emote
+  or yell again (/nf > Reminders > a raid > + Reminder > Trigger).
+- HUD Editor: Reminders Only shows just the Raid Tools elements, and Place the Reminders and Place
+  the Bar open the editor that way (/nf > Reminders > Reminder Options).
+
+### Changed
+- Raid Tools: boss reminders now fire on your boss mod's bars and messages: when a bar has the
+  seconds left you set, for as long as Stay Up For, with Play Sound After for the sound (/nf >
+  Reminders > a raid > + on an ability > Trigger).
+- Raid Tools: each boss lists the abilities your boss mod warns for, so every reminder you make on
+  one can fire.
+- Raid Tools: removed pull timing and phases, Test pull, the boss cast, emote and long cast
+  triggers, debuff sounds, raid frame glows, taunt and list icons, Boss Bars, Boss Debuffs and
+  Naowh's preset reminders. Your own reminders stay and fire from the ability's bar or message.
+- Raid Cooldowns' pages are now under Raid Tools: Raid Cooldowns, PI & Innervate, Taunt Alerts and
+  Interrupts (/nf > Raid Tools).
+- BiS List: each spec's level-60 picks now lead with Wowhead's Forever BiS guide for that spec, and
+  Pre-raid BiS starts from them (/nfbis).
+- Raid Tools: reminders are placed and sized in the HUD Editor. Click a reminder there, then
+  Settings, to change its look (/nf move).
+- Raid Tools: Tenths of a Second is now set on each reminder look (/nf move > a reminder >
+  Settings).
+- Raid Tools: Reminder Options opens first in Reminders, Speech has one Volume slider, and Raid Role
+  Check is removed (/nf > Reminders > Reminder Options).
+- Raid Cooldowns: the spells to track are one Cooldowns to Track card with a heading per class, and
+  the page says where Raid Cooldowns can't work (/nf > Raid Tools > Raid Cooldowns).
+- PI & Innervate: the page warns that in restricted areas any whisper brings up the popup (/nf >
+  Raid Tools > PI & Innervate).
+
+### Fixed
+- Group Finder: every group in a big search shows its members as class-coloured squares, and the
+  level range and Gear Score no longer run into the role counts on raid listings. (Utilities > Group
+  Finder)
+- Raid Tools: the gold strip on the left of every reminder bar is gone.
+- Group Finder Roles: Send Message and Group Invite work again with EllesmereUI's Group Finder on;
+  Group Finder Roles stands aside while EllesmereUI's list is on (QoL > Questing & Group > Group
+  Finder Roles).
+- Dungeon Journal: every Hyjal Summit boss now lists its loot, and The Barrow Deeps' bosses list
+  their full loot with drop chances (/nf, Dungeon Journal).
+- Professions: picking an alt's profession no longer says "did not open" when that alt is offline.
+- Training Planner: in the Trainable panel beside the spellbook, a long spell name and its rank no
+  longer overlap the price.
+- Dungeon Journal: the Hyjal Summit and The Barrow Deeps cards show a boss portrait instead of
+  standing blank (/nf > Dungeon Journal).
+- Raid Tools: bar reminders no longer flash gold in their last half second.
+- Raid Tools: the Raid Cooldowns, PI & Innervate, Taunt Alerts and Interrupts pages now say why they
+  are off when the separate raid cooldowns addon is enabled, instead of standing empty (/nf > Raid
+  Tools).
+- Group Finder Roles: Send Message whispers the selected group's leader again while its list is up.
+- Raid Tools: Onyxia's Breath and Engulfing Flames reminders use Forever's spells, and Bellowing
+  Roar is listed (/nf > Reminders > Onyxia's Lair).
+- BiS: MythicSim export: stats that round to a whole number no longer break the export with "not
+  valid JSON".
 
 ## 1.9.7
 
