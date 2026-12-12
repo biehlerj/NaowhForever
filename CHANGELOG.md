@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 2.0.1
 
 ### Changed
