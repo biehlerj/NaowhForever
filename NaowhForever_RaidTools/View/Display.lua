@@ -377,6 +377,10 @@ local function PlaceAnchor(kind)
     anchor:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
 end
 
+local function CloseEdit(kind)
+    if editPanel and editPanel.kind == kind then editPanel:Hide() end
+end
+
 local function Build()
     if root then return end
     root = CreateFrame("Frame", nil, UIParent)
@@ -393,6 +397,7 @@ local function Build()
             anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE, MOVE_CARD)
             UI.SetMoverSettings(anchor.mover, function() Display.Edit(kind) end)
         end
+        UI.SetMoverReminder(anchor.mover, function() CloseEdit(kind) end)
         anchors[kind], pools[kind], active[kind] = anchor, {}, {}
         PlaceAnchor(kind)
     end

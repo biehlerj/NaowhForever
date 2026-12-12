@@ -7,6 +7,7 @@ local HELD_EDGE = { RIGHT = { -1, 0 }, LEFT = { 1, 0 }, UP = { 0, -1 }, DOWN = {
     TOPLEFT = { -1, 1 }, TOPRIGHT = { 1, 1 }, BOTTOMLEFT = { -1, -1 }, BOTTOMRIGHT = { 1, -1 } }
 local NO_EDGE = { 0, 0 }
 local OTHER_GROUP = "Other"
+local HUD_VIEW, REMINDERS_VIEW = "hud", "reminders"
 
 local H = {}
 ns.HudEditor = H
@@ -38,7 +39,9 @@ local function GroupOf(item)
 end
 
 local function Filtered(item)
-    return placement.only ~= nil and GroupOf(item) ~= placement.only
+    local view = placement.view
+    if not view then return false end
+    return (item.reminder == true) ~= (view == REMINDERS_VIEW)
 end
 
 local function Pixel() return PixelUtil.GetPixelToUIUnitFactor() / UIParent:GetEffectiveScale() end
@@ -282,6 +285,7 @@ end
 H.placement = placement
 H.Grouped, H.Pixel, H.Bounds, H.Box = Grouped, Pixel, Bounds, Box
 H.GroupOf, H.Filtered = GroupOf, Filtered
+H.HUD_VIEW, H.REMINDERS_VIEW = HUD_VIEW, REMINDERS_VIEW
 H.Place, H.AtCenter, H.MoveTo, H.Position = Place, AtCenter, MoveTo, Position
 H.CopyAnchor, H.Anchors, H.AnchorOf, H.Marks = CopyAnchor, Anchors, AnchorOf, Marks
 H.IsLocked, H.SideOf, H.Gap, H.SetGap = IsLocked, SideOf, Gap, SetGap

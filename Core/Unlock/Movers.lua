@@ -83,6 +83,7 @@ local function Fade(item, faded)
     item.fading = true
     frame:SetAlpha(0)
     item.fading = nil
+    if item.onFaded then item.onFaded() end
 end
 
 local function Register(item)
@@ -193,6 +194,12 @@ end
 
 function UI.SetMoverSettings(mover, open)
     mover._placement.openSettings = open
+end
+
+function UI.SetMoverReminder(mover, onFaded)
+    local item = mover._placement
+    item.reminder, item.onFaded = true, onFaded
+    Fade(item, Filtered(item))
 end
 
 function UI.SetMoverFollows(mover, follows)

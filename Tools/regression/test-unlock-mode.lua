@@ -813,10 +813,16 @@ Check(panel:IsShown() and settings.elementsPanel == true, "and shows it again")
 ns.HideUnlockMode()
 Check(not panel:IsShown(), "leaving the HUD Editor hides the panel")
 
--- Reminders Only: just the Raid Tools elements, the rest faded and left alone, until it is
--- turned off or the HUD Editor closes.
+-- Reminders Only: the HUD Editor opens on the HUD with the boss reminders left out; the switch
+-- shows just the reminders, the rest faded and left alone, until it is turned off or the HUD
+-- Editor closes.
 local cds, cdsMover = Display("Raid Cooldowns", 80, 80, -400, 200)
 cdsMover._placement.page = "Raid Tools/Raid Cooldowns"
+local bars, barsMover = Display("Bar Reminders", 80, 20, 400, 200)
+barsMover._placement.page = "Raid Tools/Settings"
+local barsFaded = 0
+UI.SetMoverReminder(barsMover, function() barsFaded = barsFaded + 1 end)
+Check(bars:GetAlpha() == 1, "a reminder is not faded while the HUD Editor is closed")
 local blink = { state = "playing" }
 function blink:IsPlaying() return self.state == "playing" end
 function blink:IsPaused() return self.state == "paused" end
@@ -825,11 +831,14 @@ function blink:Play() self.state = "playing" end
 timer.GetAnimationGroups = function() return blink end
 ns.ShowUnlockMode()
 Flush()
-Check(not toolbar._reminders.get() and #Rows() == 4, "the HUD Editor opens on every element")
+Check(not toolbar._reminders.get() and #Rows() == 4 and RowOf("Raid Cooldowns") and not RowOf("Bar Reminders"),
+    "the HUD Editor opens on the HUD, Raid Cooldowns in it and the reminders left out")
+Check(bars:GetAlpha() == 0 and cds:GetAlpha() == 1, "the reminders fade out of the HUD")
+Check(barsFaded == 1, "and a reminder is told, so it can close its own settings")
 toolbar._reminders.set(true)
 Flush()
-Check(toolbar._reminders.get() and #Rows() == 1 and RowOf("Raid Cooldowns"), "Reminders Only lists only Raid Tools")
-Check(timer:GetAlpha() == 0 and cds:GetAlpha() == 1, "the other elements fade")
+Check(toolbar._reminders.get() and #Rows() == 1 and RowOf("Bar Reminders"), "Reminders Only lists only the reminders")
+Check(bars:GetAlpha() == 1 and timer:GetAlpha() == 0 and cds:GetAlpha() == 0, "the other elements fade, Raid Cooldowns too")
 Check(blink.state == "paused", "and their alpha animations pause, so a blink can't show through")
 Click(timerMover, "LeftButton")
 Fire(timerMover, "OnEnter")
@@ -845,22 +854,25 @@ local late2, late2Mover = Display("Late Element", 40, 40, 100, 100)
 Check(late:GetAlpha() == 1 and late2:GetAlpha() == 0, "a mover bound again under its label hands the fade over")
 toolbar._reminders.set(false)
 Flush()
-Check(#Rows() == 5 and timer:GetAlpha() == 0.5 and late2:GetAlpha() == 1,
-    "turned off, every element is back at the alpha its module last asked for")
+Check(#Rows() == 5 and timer:GetAlpha() == 0.5 and late2:GetAlpha() == 1 and not RowOf("Bar Reminders"),
+    "turned off, the HUD is back at the alpha its modules last asked for, without the reminders")
+Check(bars:GetAlpha() == 0 and barsFaded == 2, "and the reminders fade again, told each time")
 Check(blink.state == "playing", "and the paused animations play on")
 timer.GetAnimationGroups = nil
 timer:SetAlpha(1)
 late2Mover:Hide()
 ns.HideUnlockMode()
+Check(bars:GetAlpha() == 1, "leaving the HUD Editor brings the reminders back")
 ns.ShowReminderPlacement()
 Flush()
-Check(ns.IsUnlockModeActive() and toolbar._reminders.get() and #Rows() == 1 and meter:GetAlpha() == 0,
-    "Place the Reminders opens the HUD Editor straight into Reminders Only")
+Check(ns.IsUnlockModeActive() and toolbar._reminders.get() and #Rows() == 1 and RowOf("Bar Reminders")
+    and meter:GetAlpha() == 0, "Place the Reminders opens the HUD Editor straight into Reminders Only")
 meter:SetAlpha(0)
 ns.HideUnlockMode()
 Check(not toolbar._reminders.get() and meter:GetAlpha() == 0, "an element its module hid while faded stays hidden")
 meter:SetAlpha(1)
 cdsMover:Hide()
+barsMover:Hide()
 
 -- Several selected: Shift-click adds and takes away, the tag gives way to a bar over an outline
 -- round them all, and they align, space out, move and lock together.
