@@ -995,9 +995,10 @@ NaowhForever_QoL/
   Group Invite button acts only on the game's own selection, which our list never sets, so while our
   list shows it is faded and covered by our own, which invites our pick and repaints on roster and
   leader changes. `ChatFrameUtil.SendTell` from addon code opens the chat box tainted and the game
-  then blocks the next message, which is why Whisper has its own box; the game's Send Message stays,
-  with no selection while our list shows. The list ends `LIST_LIFT` (6) above the game's list bottom,
-  which sits 4 into the buttons below it. Your own listing takes no clicks there (delist it from the
+  then blocks the next message, which is why Whisper has its own box. The game's Send Message, like
+  its Group Invite, only reads the game's selection, so it is faded and covered by our own, which
+  opens that same Whisper box for our pick's leader. The list ends `LIST_LIFT` (6) above the game's
+  list bottom, which sits 4 into the buttons below it. Your own listing takes no clicks there (delist it from the
   Listing tab).
 - EllesmereUI's Group Finder lays its own list and its own Send Message and Group Invite over the
   game's too, each acting only on its own pick. With both on, a row picked in one list met the other's

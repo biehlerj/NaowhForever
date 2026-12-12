@@ -75,7 +75,7 @@ local function ClassKey(class)
 end
 for _, class in ipairs(CLASSES) do pickKeys[ClassKey(class)] = true end
 
-local finder, row, list, inviteButton
+local finder, row, list, inviteButton, messageButton
 local selectedID
 local chatLocked = false
 local events = CreateFrame("Frame")
@@ -574,6 +574,7 @@ end
 local function PaintInvite()
     local name, solo = Leader(selectedID)
     inviteButton:SetEnabled(name ~= nil and solo and CanInvite())
+    messageButton:SetEnabled(name ~= nil)
 end
 
 local function OnInviteClick()
@@ -581,6 +582,11 @@ local function OnInviteClick()
     if not (name and solo and CanInvite()) then return end
     ns.FinderRolesMenu(selectedID)
     C_PartyInfo.InviteUnit(name)
+end
+
+local function OnMessageClick()
+    local name = Leader(selectedID)
+    if name then Whisper(name) end
 end
 
 local function OnRowClick(entry, button)
@@ -634,6 +640,7 @@ local function Redraw()
     finder.ScrollBox:SetAlpha(active and FADED or 1)
     finder.ScrollBar:SetAlpha(active and FADED or 1)
     finder.GroupInviteButton:SetAlpha(active and FADED or 1)
+    finder.SendMessageButton:SetAlpha(active and FADED or 1)
     list:SetShown(active)
     if not active then
         row.hint:Hide()
@@ -877,6 +884,10 @@ local function MakeInvite()
     inviteButton:SetAllPoints(finder.GroupInviteButton)
     inviteButton:SetText(GROUP_INVITE)
     inviteButton:SetScript("OnClick", OnInviteClick)
+    messageButton = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
+    messageButton:SetAllPoints(finder.SendMessageButton)
+    messageButton:SetText(SEND_MESSAGE)
+    messageButton:SetScript("OnClick", OnMessageClick)
 end
 
 local function HookFinder()
