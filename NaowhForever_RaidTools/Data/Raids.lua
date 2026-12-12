@@ -15,7 +15,7 @@ ns.RaidTools.Raids = {
         { name = "Kathris the Haunted", npc = 250077, model = nil, portrait = "KathrisTheHaunted", encounter = 3346, abilities = { 1269404, 1269546, 1269872, 1270498 } },
         { name = "Council of Thorns", npc = 250082, model = nil, portrait = "CouncilOfThorns", encounter = 3347, abilities = { 1281765, 1289129, 1280472, 1280634, 1289136, 1289137, 1289145, 1289141, 1289238 } },
         { name = "Nythus the Dreambound", npc = 250078, model = nil, portrait = "NythusTheDreambound", encounter = 3348, abilities = { 1296416, 1315237, 1271000, 1270643, 1270648 } },
-        { name = "The Wild King", npc = 250079, model = nil, portrait = "TheWildKing", encounter = 3349, abilities = { 1269045, 1269047, 1269868, 1269150, 1269585 }, messageOnly = { 1269045, 1269047 } },
+        { name = "The Wild King", npc = 250079, model = nil, portrait = "TheWildKing", encounter = 3349, abilities = { 1269868, 1269150, 1269585 } },
     } },
     { key = "BarrowDeeps", name = "The Barrow Deeps", bosses = {
         { name = "Chillhowl", was = "Deepscar Matriarch", npc = 259867, model = nil, portrait = "Chillhowl", encounter = 3491, abilities = { 1302623, 1302770, 1302882, 1304936 } },
@@ -28,6 +28,6 @@ ns.RaidTools.Raids = {
         { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = {} },
     } },
     { key = "OnyxiasLair", name = "Onyxia's Lair", bosses = {
-        { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 15847, 17086, 18392, 18435, 18500, 19633, 19983, 20019, 20279, 22191 } },
+        { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 15847, 18392, 18435, 18500, 19633, 19983, 20279, 22191, 22686, 1297517, 1297589 } },
     } },
 }
